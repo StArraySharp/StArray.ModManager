@@ -32,7 +32,8 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-37'
+          cmdline-tools-version: '15641748'
+          packages: 'platforms;android-37.0 build-tools;37.0.0'
       - name: Install Android workload
         run: dotnet workload restore src/StArray.ModManager.Android/StArray.ModManager.Android.csproj
       - name: Resolve version
