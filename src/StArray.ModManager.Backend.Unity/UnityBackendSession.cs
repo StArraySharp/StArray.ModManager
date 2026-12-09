@@ -2,6 +2,7 @@ using StArray.ModManager.Backend.Unity.Interop;
 using StArray.ModManager.Il2Cpp;
 using StArray.ModManager.RuntimeAbstractions;
 using StArray.ModManager.Backend.Unity.Scheduling;
+using StArray.ModManager.Backend.Common.Hooks;
 
 namespace StArray.ModManager.Backend.Unity;
 
@@ -15,7 +16,7 @@ public sealed record UnityBackendOptions
 }
 
 /// <summary>Optional target-runtime service. No dependency on ModManagerHost or a graphics frontend.</summary>
-public sealed class UnityBackendSession : IServiceProvider, IDisposable
+public sealed class UnityBackendSession : IServiceProvider, IDisposable, IUnmanagedHookResolver
 {
     private static readonly SemaphoreSlim Lease = new(1, 1);
     private readonly object _disposeGate = new();
@@ -80,7 +81,22 @@ public sealed class UnityBackendSession : IServiceProvider, IDisposable
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         return serviceType == typeof(UnityBackendSession) ? this : serviceType == typeof(UnityApi) ? Api
             : serviceType == typeof(IAppDomain) ? Domain
-            : serviceType == typeof(UnityMainThreadScheduler) ? MainThread : null;
+            : serviceType == typeof(UnityMainThreadScheduler) ? MainThread
+            : serviceType == typeof(IUnmanagedHookResolver) ? this : null;
+    }
+
+    nint IUnmanagedHookResolver.Resolve(string assembly, string @namespace, string type, string method,
+        int parameterCount, string[]? parameterTypeNames)
+    {
+        lock (_disposeGate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed != 0, this);
+            using var attachment = RuntimeManager.Attach();
+            var targetClass = Domain.OpenAssembly(assembly)?.GetClass(@namespace, type);
+            var target = parameterTypeNames is null ? targetClass?.GetMethod(method, parameterCount)
+                : targetClass?.GetMethod(method, parameterTypeNames);
+            return target is { IsValid: true } ? target.FunctionPtr : 0;
+        }
     }
     public void Dispose()
     {

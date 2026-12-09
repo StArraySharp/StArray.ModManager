@@ -7,7 +7,7 @@ namespace StArray.ModManager.Backend.Common.Hooks;
 /// <summary>Process-retained Seam entries with independently owned, drainable Mod callbacks.</summary>
 /// <remarks>Supply a coordinator covering every native caller during first installation.
 /// Disposing an owner retires its callback; the shared dispatcher and trampoline remain resident.</remarks>
-public sealed class SeamNativeHookFactory : INativeHookFactory
+public sealed partial class SeamNativeHookFactory : INativeHookFactory
 {
     private static readonly object RegistryGate = new();
     private static readonly Dictionary<nint, object> Targets = [];
@@ -20,7 +20,10 @@ public sealed class SeamNativeHookFactory : INativeHookFactory
         _coordinator = patchCoordinator ?? SeamPatching.HostCoordinator;
     }
 
-    public INativeHook<T> Create<T>(nint target, T detour) where T : Delegate
+    public INativeHook<T> Create<T>(nint target, T detour) where T : Delegate =>
+        CreateCore(target, detour, out _);
+
+    private INativeHook<T> CreateCore<T>(nint target, T detour, out nint originalAddress) where T : Delegate
     {
         ArgumentNullException.ThrowIfNull(detour);
         if (target == 0) throw new ArgumentOutOfRangeException(nameof(target));
@@ -44,6 +47,7 @@ public sealed class SeamNativeHookFactory : INativeHookFactory
                 if (!ReferenceEquals(dispatcher.Coordinator, _coordinator))
                     throw new InvalidOperationException("This native entry is bound to a different patch coordinator.");
                 if (dispatcher.Owned) throw new InvalidOperationException("This native entry already has an active owner.");
+                originalAddress = dispatcher.Native.OriginalAddress;
                 dispatcher.Owned = true;
                 return new Hook<T>(dispatcher, detour);
             }

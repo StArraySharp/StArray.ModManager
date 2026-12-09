@@ -3,6 +3,7 @@
     <Project Path="external/Seam/Seam.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/StArray.ModManager.Analyzer/StArray.ModManager.Analyzer.csproj" />
     <Project Path="src/StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
     <Project Path="src/StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
     <Project Path="src/StArray.ModManager/StArray.ModManager.csproj" />

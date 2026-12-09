@@ -9,7 +9,7 @@ Install .NET SDK 11.0.100 or a later patch in the same feature band, and the .NE
 Run these commands from the repository root. On Windows, use MSYS2 Bash.
 
 ```bash
-dotnet build StArray.ModManager.Remake.slnx -c Release
+dotnet build StArray.ModManager.slnx -c Release
 dotnet test tests/StArray.ModManager.Remake.Tests -c Release
 dotnet run --project samples/HeadlessHost -c Release -- --once
 ```
@@ -25,3 +25,4 @@ Use the test project and `HeadlessHost` independently of the Android workload. T
 | Android managed hosting, Java bridge, and AAR packaging | [Android](ANDROID.md) |
 | Unity Mono / IL2CPP reflection and main-thread scheduling | [Unity backend](UNITY.md) |
 | Native hook lifecycle and thread coordination | [Seam](SEAM.md) |
+| Declare Mod hooks with attributes and a source generator | [Attribute-based hooks](HOOKS.md) |

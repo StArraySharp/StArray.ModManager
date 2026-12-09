@@ -9,7 +9,7 @@
 从仓库根目录执行，Windows 上使用 MSYS2 Bash：
 
 ```bash
-dotnet build StArray.ModManager.Remake.slnx -c Release
+dotnet build StArray.ModManager.slnx -c Release
 dotnet test tests/StArray.ModManager.Remake.Tests -c Release
 dotnet run --project samples/HeadlessHost -c Release -- --once
 ```
@@ -25,3 +25,4 @@ dotnet run --project samples/HeadlessHost -c Release -- --once
 | Android 托管宿主、Java 桥接与 AAR | [Android](ANDROID.md) |
 | Unity Mono / IL2CPP 反射和主线程调度 | [Unity 后端](UNITY.md) |
 | 原生 Hook 生命周期和线程协调 | [Seam](SEAM.md) |
+| 用特性和源生成器声明 Mod Hook | [声明式 Hook](HOOKS.md) |

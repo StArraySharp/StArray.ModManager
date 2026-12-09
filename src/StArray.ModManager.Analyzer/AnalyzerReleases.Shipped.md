@@ -1,0 +1,1 @@
+; Shipped hook generator diagnostics
