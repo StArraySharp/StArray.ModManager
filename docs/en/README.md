@@ -1,0 +1,27 @@
+# StArray.ModManager documentation
+
+[简体中文](../zh/README.md)
+
+## Build and verify
+
+Install .NET SDK 11.0.100 or a later patch in the same feature band, and the .NET 10 runtime. The full solution also requires the .NET 11 Android workload, the Android SDK, and JDK 17. [Seam source setup](SEAM.md) · [Android prerequisites](ANDROID.md)
+
+Run these commands from the repository root. On Windows, use MSYS2 Bash.
+
+```bash
+dotnet build StArray.ModManager.Remake.slnx -c Release
+dotnet test tests/StArray.ModManager.Remake.Tests -c Release
+dotnet run --project samples/HeadlessHost -c Release -- --once
+```
+
+Use the test project and `HeadlessHost` independently of the Android workload. The `HeadlessHost` build copies `HelloMod`, then the host loads it and exits when invoked with `--once`. [Sample index](../../samples/INTEGRATIONS.md)
+
+## Integration guides
+
+| Scenario | Guide |
+| --- | --- |
+| Windows Corehold deployment, arguments, and lifecycle | [Corehold](COREHOLD.md) |
+| Graphics integration and ImGui on Windows, Linux, and Android | [Graphics](GRAPHICS.md) |
+| Android managed hosting, Java bridge, and AAR packaging | [Android](ANDROID.md) |
+| Unity Mono / IL2CPP reflection and main-thread scheduling | [Unity backend](UNITY.md) |
+| Native hook lifecycle and thread coordination | [Seam](SEAM.md) |

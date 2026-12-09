@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(starray_modmanager_preload LANGUAGES CXX)
+find_package(Threads REQUIRED)
+add_library(starray_modmanager_preload SHARED preload.cpp)
+target_compile_features(starray_modmanager_preload PRIVATE cxx_std_17)
+target_link_libraries(starray_modmanager_preload PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
+set_target_properties(starray_modmanager_preload PROPERTIES PREFIX "lib" OUTPUT_NAME "starray_modmanager_preload")

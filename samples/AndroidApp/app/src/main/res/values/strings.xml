@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ModManager AAR sample</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="working">Contacting ModManager…</string>
+    <string name="status">ModManager state: %1$s</string>
+    <string name="error">ModManager error: %1$s</string>
+</resources>

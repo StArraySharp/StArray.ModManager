@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "console_enabled": false,
+  "runtime_path": "Corehold/runtime/",
+  "coreclr_path": "Corehold/runtime/coreclr.dll",
+  "target_assembly_path": "Corehold/managed/StArray.ModManager.Windows.Corehold.dll",
+  "entry_point_method": "StArray.ModManager.Windows.Bootstrap.CoreholdEntry.Entry",
+  "entrypoint_string_args": [
+    "--mods", "../mods",
+    "--data", "../data",
+    "--graphics", "none"
+  ]
+}

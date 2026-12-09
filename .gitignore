@@ -15,6 +15,7 @@ StArray.ModManager.Windows/Native/libcimgui.a
 
 # Release artifacts
 /release/
+/artifacts/
 
 # IDE
 .idea/
@@ -50,7 +51,6 @@ project.lock.json
 # test project (exclude entire dir)
 TestAndroidProject/
 TestAndroidProject2/
-tests
 
 # Runtime data (mods, etc — user-managed)
 /Runtime/
@@ -69,14 +69,14 @@ Android/library/src/main/cpp/CMakeFiles/
 
 *.i
 cmake-build-*/
-LevelDebugger
-.run
-.vscode
+/LevelDebugger/
+/.run/
+/.vscode/
 log.txt
 imgui.ini
-Corehold
-.claude
-.backup
-dotnet-tools.json
-Scripts/run_game.sh
-StArray.ModManager.Setup
+/Corehold/
+/.claude/
+/.backup/
+/dotnet-tools.json
+/Scripts/run_game.sh
+/StArray.ModManager.Setup/

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Windows/StArray.ModManager.Windows.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Windows/Bootstrap/Corehold/StArray.ModManager.Windows.Corehold.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Linux/StArray.ModManager.Linux.csproj" />
+    <ProjectReference Include="../Fixtures/SampleMod/SampleMod.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopySampleMod" AfterTargets="Build">
+    <ItemGroup><FixtureFiles Include="../Fixtures/SampleMod/bin/$(Configuration)/net10.0/SampleMod.*" /></ItemGroup>
+    <Copy SourceFiles="@(FixtureFiles)" DestinationFolder="$(OutDir)Fixtures" />
+  </Target>
+</Project>

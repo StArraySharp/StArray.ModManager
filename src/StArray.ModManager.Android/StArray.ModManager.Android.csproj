@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AndroidApplication>false</AndroidApplication>
+    <UseMonoRuntime>false</UseMonoRuntime>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableDefaultAndroidItems>false</EnableDefaultAndroidItems>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
+    <Compile Include="../StArray.ModManager.Linux/Posix/**/*.cs" Link="Posix/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

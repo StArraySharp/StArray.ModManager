@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.starray.modmanager">
+  <uses-sdk android:minSdkVersion="26" />
+  <application>
+    <provider
+        android:name="mono.MonoRuntimeProvider"
+        android:authorities="${applicationId}.starray.modmanager.coreclr"
+        android:exported="false"
+        android:initOrder="1999999999" />
+  </application>
+</manifest>

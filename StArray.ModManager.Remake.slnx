@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/external/">
+    <Project Path="external/Seam/Seam.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
+    <Project Path="src/StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
+    <Project Path="src/StArray.ModManager/StArray.ModManager.csproj" />
+    <Project Path="src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <Project Path="src/StArray.ModManager.Windows/StArray.ModManager.Windows.csproj" />
+    <Project Path="src/StArray.ModManager.Windows/Bootstrap/Corehold/StArray.ModManager.Windows.Corehold.csproj" />
+    <Project Path="src/StArray.ModManager.Linux/StArray.ModManager.Linux.csproj" />
+    <Project Path="src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+    <Project Path="src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/CrossPlatformMod/CrossPlatformMod.csproj" />
+    <Project Path="samples/HelloMod/HelloMod.csproj" />
+    <Project Path="samples/HeadlessHost/HeadlessHost.csproj" />
+    <Project Path="samples/CliHost/CliHost.csproj" />
+    <Project Path="samples/ExistingImGui/ExistingImGui.csproj" />
+    <Project Path="samples/LinuxPreload/managed/LinuxPreloadAgent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SeamCompatibilityProbe/SeamCompatibilityProbe.csproj" />
+    <Project Path="tests/Fixtures/SampleMod/SampleMod.csproj" />
+    <Project Path="tests/StArray.ModManager.Remake.Tests/StArray.ModManager.Remake.Tests.csproj" />
+  </Folder>
+</Solution>

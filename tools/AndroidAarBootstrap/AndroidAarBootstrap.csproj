@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AndroidApplication>true</AndroidApplication>
+    <UseMonoRuntime>false</UseMonoRuntime>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <ApplicationId>com.starray.modmanager.bootstrap</ApplicationId>
+    <ApplicationTitle>StArray ModManager Bootstrap</ApplicationTitle>
+    <AndroidLinkMode>None</AndroidLinkMode>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+  </ItemGroup>
+</Project>

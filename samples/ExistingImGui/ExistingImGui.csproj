@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>StArray.ModManager.ExistingImGui</AssemblyName>
+    <RootNamespace>StArray.ModManager.Samples.ExistingImGui</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+  </ItemGroup>
+</Project>

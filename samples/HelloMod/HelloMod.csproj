@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" /></ItemGroup>
+</Project>

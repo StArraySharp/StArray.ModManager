@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>StArray.ModManager.Windows.Corehold</AssemblyName>
+    <RootNamespace>StArray.ModManager.Windows.Bootstrap</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../StArray.ModManager.Windows.csproj" />
+    <ProjectReference Include="../../../StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../../../StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
+    <InternalsVisibleTo Include="StArray.ModManager.Remake.Tests" />
+  </ItemGroup>
+</Project>

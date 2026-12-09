@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../external/Seam/Seam.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Windows/StArray.ModManager.Windows.csproj" />
+  </ItemGroup>
+</Project>

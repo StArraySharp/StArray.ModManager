@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Remove="ImGui/**/*.cs;Rendering/**/*.cs" />
+    <InternalsVisibleTo Include="StArray.ModManager.Remake.Tests" />
+    <ProjectReference Include="../StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
+  </ItemGroup>
+</Project>

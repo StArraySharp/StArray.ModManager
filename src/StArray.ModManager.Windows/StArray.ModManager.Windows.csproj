@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="native/**;Bootstrap/Corehold/**/*.cs" />
+    <InternalsVisibleTo Include="StArray.ModManager.Remake.Tests" />
+  </ItemGroup>
+</Project>

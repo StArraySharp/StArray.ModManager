@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseMonoRuntime>false</UseMonoRuntime>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <ApplicationId>com.starray.modmanager.eglhook</ApplicationId>
+    <ApplicationTitle>Android EGL Hook</ApplicationTitle>
+    <AndroidLinkMode>None</AndroidLinkMode>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <EglShim>$(MSBuildProjectDirectory)/obj/egl/libmodmanager_egl_sample.so</EglShim>
+    <NdkCppRuntime Condition="'$(NdkClang)' != ''">$([System.IO.Path]::GetDirectoryName('$(NdkClang)'))/../sysroot/usr/lib/aarch64-linux-android/libc++_shared.so</NdkCppRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <AndroidNativeLibrary Include="$(EglShim)" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="$(NdkCppRuntime)" Abi="arm64-v8a" Condition="'$(NdkCppRuntime)' != ''" />
+  </ItemGroup>
+  <Target Name="CheckEglNdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(NdkClang)' == ''" Text="Set NdkClang to the Android NDK clang executable." />
+    <Error Condition="!Exists('$(NdkCppRuntime)')" Text="The ARM64 C++ runtime was not found in the sysroot next to the NDK clang executable." />
+  </Target>
+  <Target Name="BuildEglShim" BeforeTargets="PrepareForBuild"
+          Inputs="egl_swap.c;$(NdkClang);$(MSBuildProjectFullPath)" Outputs="$(EglShim)">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/obj/egl" />
+    <Exec Command="&quot;$(NdkClang)&quot; --target=aarch64-linux-android26 -shared -fPIC -fvisibility=hidden -fpatchable-function-entry=2 -O2 -Wl,--no-undefined,-z,max-page-size=16384 &quot;$(MSBuildProjectDirectory)/egl_swap.c&quot; -lEGL -o &quot;$(EglShim)&quot;" />
+  </Target>
+</Project>

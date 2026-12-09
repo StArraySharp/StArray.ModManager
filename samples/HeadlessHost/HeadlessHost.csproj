@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../HelloMod/HelloMod.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyExampleMod" AfterTargets="Build">
+    <ItemGroup><ModFiles Include="../HelloMod/bin/$(Configuration)/net10.0/HelloMod.*" /></ItemGroup>
+    <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(OutDir)Mods/HelloMod" />
+  </Target>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>StArray.ModManager.ImGui</AssemblyName>
+    <RootNamespace>StArray.ModManager.ImGui</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
+    <PackageReference Include="ImGui4NET" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.OpenGL3" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.DirectX11" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.DirectX12" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.Android" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.Win32" Version="1.93.1" />
+    <PackageReference Include="ImGui4NET.Backend.Vulkan" Version="1.93.1" />
+    <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
+  </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="StArray.ModManager.Remake.Tests" /></ItemGroup>
+</Project>

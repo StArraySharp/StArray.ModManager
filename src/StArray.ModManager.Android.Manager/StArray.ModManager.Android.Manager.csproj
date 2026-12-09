@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <UseMonoRuntime>false</UseMonoRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+    <ProjectReference Include="../StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+  </ItemGroup>
+</Project>
