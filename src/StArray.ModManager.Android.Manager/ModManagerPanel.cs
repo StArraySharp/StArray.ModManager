@@ -1,3 +1,4 @@
+using System.Text;
 using ImGui4NET;
 using StArray.ModManager.Android.Hosting;
 using StArray.ModManager.Hosting;
@@ -15,6 +16,8 @@ internal sealed class ModManagerPanel(ModManagement manager, float density) : IA
     private string? _selectedEntry;
     private string? _settingsModId;
     private bool _openSettings;
+    private readonly byte[] _searchBuffer = new byte[256];
+    private string _search = "";
 
     public unsafe void InitializeStyle()
     {
@@ -115,6 +118,7 @@ internal sealed class ModManagerPanel(ModManagement manager, float density) : IA
     {
         DrawModActions();
         Gui.SeparatorText("Installed Mods");
+        DrawModSearch();
         if (manager.Packages.Count == 0)
         {
             Gui.TextDisabled("No Mods installed");
@@ -136,12 +140,16 @@ internal sealed class ModManagerPanel(ModManagement manager, float density) : IA
             Gui.TableSetupColumn("Mod", (int)ImGuiTableColumnFlags.ImGuiTableColumnFlags_WidthStretch);
             Gui.TableSetupColumn("Version", fixedWidth, versionWidth);
             Gui.TableHeadersRow();
+            bool found = false;
             foreach (var package in manager.Packages)
             {
                 loaded.TryGetValue(package.AssemblyPath, out var mod);
+                if (!MatchesSearch(package, mod)) continue;
+                found = true;
                 DrawModRow(package, mod);
             }
             Gui.EndTable();
+            if (!found) Gui.TextDisabled("No matching Mods");
         }
         if (manager.Packages.FirstOrDefault(package => package.AssemblyPath == _selectedEntry) is { } selected)
         {
@@ -153,6 +161,20 @@ internal sealed class ModManagerPanel(ModManagement manager, float density) : IA
             Gui.TextWrapped("{0}", manager.Key(selected));
         }
     }
+
+    private unsafe void DrawModSearch()
+    {
+        Gui.SetNextItemWidth(-1);
+        fixed (byte* buffer = _searchBuffer)
+            if (Gui.InputTextWithHint("##mod-search", "Search Mods", (sbyte*)buffer, (nuint)_searchBuffer.Length) != 0)
+                _search = Encoding.UTF8.GetString(_searchBuffer.AsSpan(0, Array.IndexOf(_searchBuffer, (byte)0))).Trim();
+    }
+
+    private bool MatchesSearch(ModCandidate package, ModSnapshot? mod) =>
+        _search.Length == 0 ||
+        DisplayName(package, mod).Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        manager.Key(package).Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        (mod?.Id ?? package.ExpectedId)?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
 
     private void DrawModActions()
     {

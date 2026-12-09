@@ -9,7 +9,8 @@ using Uri = Android.Net.Uri;
 
 namespace AndroidEglHook;
 
-[Activity(Name = "com.starray.modmanager.eglhook.MainActivity", MainLauncher = true, Exported = true)]
+[Activity(Name = "com.starray.modmanager.eglhook.MainActivity", MainLauncher = true, Exported = true,
+    WindowSoftInputMode = SoftInput.AdjustResize)]
 public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreographer.IFrameCallback, View.IOnTouchListener
 {
     internal const string LogTag = "ModManagerEglSample";
@@ -20,6 +21,7 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
     private IAndroidManager? _manager;
     private TaskCompletionSource<Uri?>? _filePicker;
     private EglFrame? _frame;
+    private ImGuiSurfaceView? _surface;
     private int _pointerId = -1;
     private float _touchX, _touchY;
 
@@ -48,10 +50,13 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
             _manager = manager;
             manager.Initialize();
             _status.Text = "Waiting for EGL surface…";
-            var surface = new SurfaceView(this);
+            var surface = new ImGuiSurfaceView(this, text => _frame?.CommitText(text),
+                (key, count) => _frame?.PressImeKey(key, count));
+            _surface = surface;
             surface.Holder!.AddCallback(this);
             surface.SetOnTouchListener(this);
             layout.AddView(surface, 0, new FrameLayout.LayoutParams(-1, -1));
+            surface.RequestFocus();
             await _destroyed.Task;
         }
         catch (Exception error)
@@ -89,6 +94,8 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
     protected override void OnDestroy()
     {
         StopDrawing();
+        _surface?.Holder?.RemoveCallback(this);
+        _surface = null;
         _manager = null;
         _filePicker?.TrySetResult(null);
         _filePicker = null;
@@ -102,13 +109,18 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
     // Draw and release EGL on the same thread while the SurfaceView is valid.
     public void SurfaceChanged(ISurfaceHolder holder, global::Android.Graphics.Format format, int width, int height)
     {
-        StopDrawing();
         if (_manager is not { } manager || width < 2 || height < 2) return;
+        // The soft keyboard can resize this Surface. Keep the active ImGui editor and its buffer.
+        if (_frame is { } existing)
+        {
+            existing.Resize(width, height);
+            return;
+        }
         try
         {
             float density = Resources?.DisplayMetrics?.Density ?? 1;
             _frame = new EglFrame(holder.Surface!, width, height, density, manager);
-            _frame.Draw();
+            DrawFrame();
             Choreographer.Instance!.PostFrameCallback(this);
             _status.Visibility = ViewStates.Gone;
             Log.Info(LogTag, "EGL Hook presented the Mod Manager window.");
@@ -125,7 +137,7 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
         if (_frame is null) return;
         try
         {
-            _frame.Draw();
+            DrawFrame();
             Choreographer.Instance!.PostFrameCallback(this);
         }
         catch (Exception error)
@@ -135,11 +147,26 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
         }
     }
 
+    private void DrawFrame()
+    {
+        var editor = _frame!.Draw();
+        if (_surface is { } view)
+            view.SetImeWanted(HasWindowFocus && view.HasFocus && editor.Id != 0,
+                editor.Multiline, editor.Password, editor.Id);
+    }
+
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (!hasFocus) _surface?.SetImeWanted(false, false);
+    }
+
     public bool OnTouch(View? view, MotionEvent? motion)
     {
         if (view is null || motion is null || _frame is not { } frame) return false;
         if (motion.ActionMasked == MotionEventActions.Down)
         {
+            view.RequestFocus();
             _pointerId = motion.GetPointerId(0);
             SendTouch(0, true);
         }
@@ -174,6 +201,7 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
 
     private void StopDrawing()
     {
+        _surface?.SetImeWanted(false, false);
         Choreographer.Instance!.RemoveFrameCallback(this);
         _pointerId = -1;
         var frame = _frame;

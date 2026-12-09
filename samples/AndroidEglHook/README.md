@@ -36,6 +36,8 @@ A loaded Mod that implements `IModSettings` gets a **Settings** button beside it
 
 ## Touch routing
 
+Tap **Search Mods** in **Mod List** to enter text with the Android keyboard. The host adapts the ImGui4NET Android template's `SurfaceView` and `InputConnection`. The IME owns composing text and sends committed Unicode, Backspace, Delete and Enter to the current ImGui context. The same bridge serves Mod settings widgets such as `InputText`. The EGL session survives keyboard-induced resizes. The sample uses a system CJK font when available. [IME adapter](ImGuiSurfaceView.cs)
+
 The `SurfaceView` receives Android `MotionEvent` events and tracks one pointer by ID. The sample maps view coordinates to framebuffer pixels and calls `ImGuiFrameSink.SendInput` to queue touch position and primary button events. Both lift and cancellation release the button. A `Choreographer` callback redraws each frame with the same ImGui context while the Surface is available. The Surface callback stops drawing and releases the hook and ImGui resources before destroying EGL.
 
 The sample's whole Surface handles touch. When adding the panel to an app with its own gestures, pick the overlay or app on the initial press and keep routing that pointer to the same owner until release or cancellation. Use the visible overlay bounds for hit testing if touch has no prior hover position. [Android input and Surface lifecycle](MainActivity.cs)

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Android.Opengl;
+using Android.Views;
 using ImGui4NET;
 using StArray.ModManager.Android.Hosting;
 using StArray.ModManager.Backend.Common.Graphics;
@@ -25,6 +26,9 @@ internal sealed class EglFrame : IDisposable
     private INativeHook<SwapBuffers>? _hook;
     private Exception? _renderError;
     private bool _placeWindow = true;
+    private bool _sizeWindow = true;
+
+    internal readonly record struct TextEditor(uint Id, bool Multiline, bool Password);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint SwapBuffers(nint display, nint surface);
@@ -71,26 +75,46 @@ internal sealed class EglFrame : IDisposable
         }
     }
 
-    private ImGuiFrameSink CreateSink(float density, IAndroidManagerPanel panel) => new(new ImGuiFrontendOptions
+    private unsafe ImGuiFrameSink CreateSink(float density, IAndroidManagerPanel panel) => new(new ImGuiFrontendOptions
     {
         GetGlProcAddress = (_, name) => GetGlProcAddress(name),
         Draw = current =>
         {
             if (_placeWindow)
             {
-                const int margin = 10;
+                LoadSystemFont();
                 panel.InitializeStyle();
-                Gui.SetNextWindowPos(new ImVec2 { x = margin * density, y = margin * density }, default, default);
+                Gui.SetNextWindowPos(new ImVec2 { x = 10 * density, y = 10 * density }, default, default);
+                _placeWindow = false;
+            }
+            if (_sizeWindow)
+            {
                 Gui.SetNextWindowSize(new ImVec2
                 {
-                    x = Math.Max(1, current.Width - 2 * margin * density),
-                    y = Math.Max(1, current.Height - 2 * margin * density)
+                    x = Math.Max(1, current.Width - 20 * density),
+                    y = Math.Max(1, current.Height - 20 * density)
                 }, default);
-                _placeWindow = false;
+                _sizeWindow = false;
             }
             panel.Draw();
         }
     });
+
+    private static unsafe void LoadSystemFont()
+    {
+        // The default ImGui font only covers a small Latin range. Prefer a system font
+        // with Chinese glyphs on devices that ship one.
+        string[] paths = ["/system/fonts/HarmonyOS_Sans_SC.ttf", "/system/fonts/NotoSansCJK-Regular.ttc"];
+        foreach (var path in paths)
+        {
+            if (!File.Exists(path)) continue;
+            var io = Gui.GetIO();
+            var font = ImFontAtlas.AddFontFromFileTTF(io->Fonts, path, 0, null, null);
+            if (font == null) continue;
+            io->FontDefault = font;
+            break;
+        }
+    }
 
     private uint RenderAndSwap(nint display, nint surface)
     {
@@ -99,7 +123,14 @@ internal sealed class EglFrame : IDisposable
         return _hook!.Original(display, surface);
     }
 
-    public void Draw()
+    public void Resize(int width, int height)
+    {
+        if (_frame.Width == width && _frame.Height == height) return;
+        _frame = _frame with { Width = width, Height = height };
+        _sizeWindow = true;
+    }
+
+    public unsafe TextEditor Draw()
     {
         MakeCurrent();
         try
@@ -115,6 +146,42 @@ internal sealed class EglFrame : IDisposable
         {
             ClearCurrent();
         }
+        TextEditor editor = default;
+        _sink!.SendInput(_frame.Surface, _ =>
+        {
+            var context = Gui.GetCurrentContext();
+            var state = &context->InputTextState;
+            if (context->ActiveId == 0 || context->ActiveId != state->ID ||
+                (state->Flags & (int)ImGuiInputTextFlags.ImGuiInputTextFlags_ReadOnly) != 0)
+                return;
+            editor = new TextEditor(state->ID,
+                (state->Flags & (int)ImGuiInputTextFlagsPrivate.ImGuiInputTextFlags_Multiline) != 0,
+                (state->Flags & (int)ImGuiInputTextFlags.ImGuiInputTextFlags_Password) != 0);
+        });
+        return editor;
+    }
+
+    public unsafe void CommitText(string text) =>
+        _sink!.SendInput(_frame.Surface, io => ImGuiIO.AddInputCharactersUTF8(io, text));
+
+    public unsafe void PressImeKey(Keycode code, int count)
+    {
+        var key = code switch
+        {
+            Keycode.Del => ImGuiKey.ImGuiKey_Backspace,
+            Keycode.ForwardDel => ImGuiKey.ImGuiKey_Delete,
+            Keycode.Enter or Keycode.NumpadEnter => ImGuiKey.ImGuiKey_Enter,
+            _ => ImGuiKey.ImGuiKey_None,
+        };
+        if (key == ImGuiKey.ImGuiKey_None) return;
+        _sink!.SendInput(_frame.Surface, io =>
+        {
+            for (int i = 0; i < count; i++)
+            {
+                ImGuiIO.AddKeyEvent(io, key, 1);
+                ImGuiIO.AddKeyEvent(io, key, 0);
+            }
+        });
     }
 
     // SurfaceView touch coordinates are in view pixels. Scale to the EGL framebuffer.

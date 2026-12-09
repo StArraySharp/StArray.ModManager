@@ -36,6 +36,8 @@ APK 提供 EGL、触控转发、Android 服务和 V1 入口契约。独立的 `S
 
 ## 触控接入
 
+在 **Mod List** 点按 **Search Mods**，即可用 Android 软键盘搜索。宿主沿用 ImGui4NET Android 模板的 `SurfaceView` 和 `InputConnection` 设计。输入法保管候选文字，将确认后的 Unicode 文本以及退格、删除和回车交给当前 ImGui 上下文。Mod 设置里的 `InputText` 等控件也使用这条输入链路。软键盘改变画面尺寸时会保留 EGL 会话。设备提供对应的系统 CJK 字体时，示例会用它显示中文。[输入法接入代码](ImGuiSurfaceView.cs)
+
 `SurfaceView` 接收 Android 的 `MotionEvent`，并按指针 ID 跟踪一根手指。示例把 View 坐标换算成 framebuffer 像素，再通过 `ImGuiFrameSink.SendInput` 送入触控位置和主键事件。抬手或系统取消手势时都释放主键。Surface 有效期间，`Choreographer` 使用同一个 ImGui 上下文逐帧重绘。Surface 销毁前停止绘制并释放 Hook 和 ImGui 资源，最后销毁 EGL。
 
 示例由整个 Surface 接收触控。接入已有手势的应用时，在按下阶段决定由浮层还是应用接收这根手指，直到抬手或取消都交给同一方。触屏没有先前的悬停坐标时，可用浮层当前可见区域做命中判断。[Android 触控及 Surface 生命周期](MainActivity.cs)
