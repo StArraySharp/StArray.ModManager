@@ -4,7 +4,7 @@ using System.Runtime.Loader;
 namespace StArray.ModManager.Loading;
 
 internal sealed class ModLoadContext(string entryPath, IReadOnlyDictionary<string, Assembly> shared,
-    Action<string, Exception?>? diagnostic = null)
+    Action<string, Exception?>? diagnostic = null, string? nativeLibraryCacheDirectory = null)
     : AssemblyLoadContext($"Mod:{Path.GetFileNameWithoutExtension(entryPath)}:{Guid.NewGuid():N}", isCollectible: true)
 {
     private static readonly IReadOnlyDictionary<string, AssemblyName> Frameworks = FindFrameworks();
@@ -95,7 +95,10 @@ internal sealed class ModLoadContext(string entryPath, IReadOnlyDictionary<strin
 
     protected override nint LoadUnmanagedDll(string unmanagedDllName)
     {
-        var path = _resolver?.ResolveUnmanagedDllToPath(unmanagedDllName);
-        return path is null ? 0 : LoadUnmanagedDllFromPath(path);
+        if (ModNativeLibraries.TryAcquireMapped(unmanagedDllName, out var handle)) return handle;
+
+        var path = ModNativeLibraries.Find(unmanagedDllName, Path.GetDirectoryName(entryPath)!)
+            ?? _resolver?.ResolveUnmanagedDllToPath(unmanagedDllName);
+        return path is null ? 0 : LoadUnmanagedDllFromPath(ModNativeLibraries.Prepare(path, nativeLibraryCacheDirectory));
     }
 }

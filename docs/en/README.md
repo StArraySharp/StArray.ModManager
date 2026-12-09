@@ -16,11 +16,13 @@ dotnet run --project samples/HeadlessHost -c Release -- --once
 
 Use the test project and `HeadlessHost` independently of the Android workload. The `HeadlessHost` build copies `HelloMod`, then the host loads it and exits when invoked with `--once`. [Sample index](../../samples/INTEGRATIONS.md)
 
-## Release DLL archive
+## Release archive
 
-With the build prerequisites above and Python 3, run `python tools/package_dlls.py 2.0.0` from the repository root. The script builds the Release binaries and writes `artifacts/release/StArray.ModManager-2.0.0.zip` with `core/`, `android/`, `linux/`, `windows/`, and `analyzer/` at the archive root. `android/ref/` contains the Android workload's compile-time `Mono.Android.dll` and `Java.Interop.dll`. The app supplies their runtime implementations.
+With the build prerequisites above, Python 3, `zip`, and `unzip`, run `python tools/package_dlls.py 2.0.0` from the repository root in Bash. The script builds the Release DLLs and Android AAR and writes `artifacts/release/StArray.ModManager-2.0.0.zip` with `core/`, `android/`, `linux/`, `windows/`, and `analyzer/` at the archive root.
 
-Push a version tag such as `2.0.0` or `v2.0.0`, or run **Build DLL archive** manually and enter a version. Download the ZIP from **Artifacts** on the Actions run. Attach that ZIP manually when creating a GitHub Release. [Build workflow](../../.github/workflows/build-dlls.yml)
+Java and Kotlin apps can use `android/StArray.ModManager.Android.net11-coreclr-arm64.aar` through Gradle. `android/ref/` contains the Android workload's compile-time `Mono.Android.dll` and `Java.Interop.dll`. The app supplies their runtime implementations. [Android integration guide](ANDROID.md)
+
+Push a version tag such as `2.0.0` or `v2.0.0`, or run **Build release archive** manually and enter a version. Download the ZIP from **Artifacts** on the Actions run. Attach that ZIP manually when creating a GitHub Release. [Build workflow](../../.github/workflows/build-dlls.yml)
 
 ## Integration guides
 

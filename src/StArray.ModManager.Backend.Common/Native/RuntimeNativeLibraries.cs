@@ -70,7 +70,7 @@ public static class RuntimeNativeLibraries
         }
     }
 
-    private static IEnumerable<string> CandidateFileNames(string libraryName)
+    internal static IEnumerable<string> CandidateFileNames(string libraryName)
     {
         yield return libraryName;
 

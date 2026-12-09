@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../external/Seam/Seam.csproj" />
+    <InternalsVisibleTo Include="StArray.ModManager" />
     <InternalsVisibleTo Include="StArray.ModManager.Remake.Tests" />
   </ItemGroup>
 </Project>

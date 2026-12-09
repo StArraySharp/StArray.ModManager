@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Build and package the ModManager Release DLLs."""
+"""Build and package the ModManager Release DLLs and Android AAR."""
 
 import argparse
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID_PROJECT = "src/StArray.ModManager.Android/StArray.ModManager.Android.csproj"
+ANDROID_AAR = "StArray.ModManager.Android.net11-coreclr-arm64.aar"
 COREHOLD = "src/StArray.ModManager.Windows/Bootstrap/Corehold"
 RELEASE = "bin/Release"
 LIBRARIES = (
@@ -72,24 +74,28 @@ def main():
         parser.error("Provide a version such as 2.0.0 or 2.0.0-preview.1.")
 
     build_libraries()
-    dlls = {
+    # MSYS2's PATH can include the Windows System32 launcher for WSL.
+    bash = "/usr/bin/bash" if sys.platform in {"cygwin", "msys"} else "bash"
+    subprocess.run([bash, "tools/package_android_coreclr_aar.sh"], cwd=ROOT, check=True)
+    files = {
         f"{group}/{name}.dll": ROOT / project / RELEASE / framework / f"{name}.dll"
         for group, project, framework, name in LIBRARIES
     }
-    dlls.update(android_references())
+    files.update(android_references())
+    files[f"android/{ANDROID_AAR}"] = ROOT / "artifacts" / "android" / ANDROID_AAR
 
     output = ROOT / "artifacts" / "release" / f"StArray.ModManager-{args.version}.zip"
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as directory:
         temporary = Path(directory) / output.name
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as archive:
-            for name, source in dlls.items():
+            for name, source in files.items():
                 if not source.is_file() or source.stat().st_size == 0:
-                    raise FileNotFoundError(f"Missing or empty DLL: {source}")
-                archive.write(source, name)
+                    raise FileNotFoundError(f"Missing or empty release artifact: {source}")
+                archive.write(source, name, compress_type=ZIP_STORED if source.suffix == ".aar" else ZIP_DEFLATED)
         with ZipFile(temporary) as archive:
-            if archive.testzip() is not None or set(archive.namelist()) != dlls.keys():
-                raise RuntimeError("The DLL archive failed verification.")
+            if archive.testzip() is not None or set(archive.namelist()) != files.keys():
+                raise RuntimeError("The release archive failed verification.")
         temporary.replace(output)
     print(output)
 

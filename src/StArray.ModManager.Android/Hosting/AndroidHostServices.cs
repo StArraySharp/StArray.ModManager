@@ -14,7 +14,7 @@ public static class AndroidHostServices
         ISeamPatchCoordinator? patchCoordinator = null, IServiceProvider? applicationServices = null)
     {
         var root = GetFilesDirectory(context);
-        return CreateBuilder(root, patchCoordinator, applicationServices)
+        return CreateAppBuilder(context, root, patchCoordinator, applicationServices)
             .AddModDirectory(modDirectory ?? Path.Combine(root, "mods"));
     }
 
@@ -25,7 +25,7 @@ public static class AndroidHostServices
     /// <summary>Uses the supplied discovery source and application-owned services.</summary>
     public static ModManagerHostBuilder CreateBuilderWithModSource(Context context, IModSource source,
         IServiceProvider? applicationServices) =>
-        CreateBuilder(GetFilesDirectory(context), null, applicationServices).AddModSource(source);
+        CreateAppBuilder(context, GetFilesDirectory(context), null, applicationServices).AddModSource(source);
 
     private static string GetFilesDirectory(Context context)
     {
@@ -33,11 +33,13 @@ public static class AndroidHostServices
         return context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The Android app has no files directory.");
     }
 
-    private static ModManagerHostBuilder CreateBuilder(string root, ISeamPatchCoordinator? patchCoordinator,
+    private static ModManagerHostBuilder CreateAppBuilder(Context context, string root, ISeamPatchCoordinator? patchCoordinator,
         IServiceProvider? applicationServices) =>
         ModManagerHost.CreateBuilder(root)
             .UseModDataDirectory(Path.Combine(root, "mod-data"))
             .UseModInstallDirectory(Path.Combine(root, "mods"))
+            .UseNativeLibraryCacheDirectory(Path.Combine(context.CacheDir?.AbsolutePath ??
+                throw new InvalidOperationException("The Android app has no cache directory."), "mod-native"))
             .UseServices(new NativeServices(patchCoordinator, applicationServices))
             .ShareAssembly(typeof(AndroidHostServices).Assembly)
             // A collectible Mod must use the application's Java peer/type identities.

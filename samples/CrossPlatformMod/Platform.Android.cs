@@ -15,7 +15,6 @@ internal static class Platform
         var dexPath = Path.Combine(context.ModDirectory, "classes.dex");
         if (File.Exists(dexPath))
             report += System.Environment.NewLine + ReadFromDex(dexPath);
-        Log.Info("CrossPlatformMod", report);
         return report;
     }
 

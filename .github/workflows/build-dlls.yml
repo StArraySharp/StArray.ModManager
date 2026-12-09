@@ -1,4 +1,4 @@
-name: Build DLL archive
+name: Build release archive
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
           cmdline-tools-version: '15641748'
           packages: 'platforms;android-37.0 build-tools;37.0.0'
       - name: Install Android workload
-        run: dotnet workload restore src/StArray.ModManager.Android/StArray.ModManager.Android.csproj
+        run: dotnet workload restore tools/AndroidAarBootstrap/AndroidAarBootstrap.csproj
       - name: Resolve version
         id: version
         env:
@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-      - name: Build and package DLLs
+      - name: Build and package DLLs and Android AAR
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: python3 tools/package_dlls.py "$VERSION"

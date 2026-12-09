@@ -24,6 +24,7 @@ public sealed class ModManagerHost : IAsyncDisposable
     private readonly IModPlugin[] _plugins;
     private readonly IReadOnlyDictionary<string, Assembly> _shared;
     private readonly string _dataDirectory;
+    private readonly string? _nativeLibraryCacheDirectory;
     private readonly IServiceProvider _services;
     private readonly Action<string, Exception?>? _diagnostics;
     private readonly List<LoadedMod> _loaded = [];
@@ -32,10 +33,12 @@ public sealed class ModManagerHost : IAsyncDisposable
     private int _state;
 
     internal ModManagerHost(IModSource[] sources, IModPlugin[] plugins, IReadOnlyDictionary<string, Assembly> shared,
-        string dataDirectory, string? installDirectory, IServiceProvider services, Action<string, Exception?>? diagnostics)
+        string dataDirectory, string? installDirectory, IServiceProvider services, Action<string, Exception?>? diagnostics,
+        string? nativeLibraryCacheDirectory)
     {
         _sources = sources; _plugins = plugins; _shared = shared; _dataDirectory = dataDirectory;
         InstallDirectory = installDirectory; _services = services; _diagnostics = diagnostics;
+        _nativeLibraryCacheDirectory = nativeLibraryCacheDirectory;
     }
 
     public static ModManagerHostBuilder CreateBuilder(string? baseDirectory = null) =>
@@ -174,7 +177,7 @@ public sealed class ModManagerHost : IAsyncDisposable
 
     private LoadedMod Load(ModCandidate candidate)
     {
-        var context = new ModLoadContext(candidate.AssemblyPath, _shared, _diagnostics);
+        var context = new ModLoadContext(candidate.AssemblyPath, _shared, _diagnostics, _nativeLibraryCacheDirectory);
         try
         {
             var assembly = context.LoadFromAssemblyPath(candidate.AssemblyPath);
@@ -197,7 +200,7 @@ public sealed class ModManagerHost : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(plugin.Id)) throw new InvalidDataException("Mod ID cannot be empty.");
         // IDs are logical identifiers, not user-controlled paths.
         var safeId = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(plugin.Id)));
-        var context = new ModContext(directory, Path.Combine(_dataDirectory, safeId), _services);
+        var context = new ModContext(directory, Path.Combine(_dataDirectory, safeId), _services, _nativeLibraryCacheDirectory);
         return new(plugin, context, loadContext,
             new ModSnapshot(plugin.Id, plugin.Name, plugin.Version, directory)
             {
@@ -272,12 +275,14 @@ public sealed class ModManagerHost : IAsyncDisposable
         internal IReadOnlyList<string> Dependencies => dependencies;
         internal bool UnloadAttempted;
     }
-    private sealed class ModContext(string directory, string dataDirectory, IServiceProvider services) : IModContext, IDisposable
+    private sealed class ModContext(string directory, string dataDirectory, IServiceProvider services,
+        string? nativeLibraryCacheDirectory) : IModContext, IModNativeLibraryContext, IDisposable
     {
         private readonly ResourceScope _scope = new();
         public string ModDirectory => directory;
         public string DataDirectory => dataDirectory;
         public IServiceProvider Services => services;
+        public string? NativeLibraryCacheDirectory => nativeLibraryCacheDirectory;
         public T Own<T>(T resource) where T : IDisposable => _scope.Own(resource);
         internal void Quiesce() => _scope.Quiesce();
         public void Dispose() => _scope.Dispose();

@@ -13,6 +13,7 @@ public sealed class ModManagerHostBuilder
     private readonly Dictionary<string, Assembly> _shared = new(StringComparer.OrdinalIgnoreCase);
     private string _dataDirectory;
     private string? _installDirectory;
+    private string? _nativeLibraryCacheDirectory;
     private IServiceProvider _services = EmptyServices.Instance;
     private Action<string, Exception?>? _diagnostics;
 
@@ -41,6 +42,10 @@ public sealed class ModManagerHostBuilder
     public ModManagerHostBuilder UseModInstallDirectory(string path)
     { _installDirectory = Path.GetFullPath(path, _baseDirectory); return this; }
 
+    /// <summary>App-private cache used to load Mod native libraries on Android.</summary>
+    public ModManagerHostBuilder UseNativeLibraryCacheDirectory(string path)
+    { _nativeLibraryCacheDirectory = Path.GetFullPath(path, _baseDirectory); return this; }
+
     /// <summary>Services remain owned by the integrating application.</summary>
     public ModManagerHostBuilder UseServices(IServiceProvider services)
     { ArgumentNullException.ThrowIfNull(services); _services = services; return this; }
@@ -60,7 +65,7 @@ public sealed class ModManagerHostBuilder
 
     public ModManagerHost Build() => new(_sources.ToArray(), _plugins.ToArray(),
         new Dictionary<string, Assembly>(_shared, StringComparer.OrdinalIgnoreCase),
-        _dataDirectory, _installDirectory, _services, _diagnostics);
+        _dataDirectory, _installDirectory, _services, _diagnostics, _nativeLibraryCacheDirectory);
 
     private sealed class EmptyServices : IServiceProvider
     {

@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using StArray.ModManager.Backend.Common.Hooks;
 using StArray.ModManager.Backend.Common.Lifetimes;
-using StArray.ModManager.Backend.Common.Native;
 using StArray.ModManager.Lifetimes;
+using StArray.ModManager.Loading;
 using StArray.ModManager.Runtime;
 
 namespace StArray.ModManager.Hooks;
@@ -63,14 +63,29 @@ public sealed class HookBindings(IModContext context) : IDisposable, IQuiescentR
         ArgumentException.ThrowIfNullOrWhiteSpace(library);
         if (OperatingSystem.IsWindows() && !Path.HasExtension(library)) library += ".dll";
         string local = Path.GetFullPath(library, context.ModDirectory);
+        bool bareName = ModNativeLibraries.IsBareName(library);
         lock (LibrariesGate)
         {
-            if (Libraries.TryGetValue(local, out var handle)) return handle;
-            if (File.Exists(local)) handle = NativeLibrary.Load(local);
-            else if (!RuntimeNativeLibraries.TryResolve(library, out handle, context.ModDirectory))
-                handle = NativeLibrary.Load(library);
             // Seam retains a pass-through trampoline after the Mod unloads.
-            Libraries.Add(local, handle);
+            if (Libraries.TryGetValue(local, out var handle)) return handle;
+            if (ModNativeLibraries.TryAcquireMapped(bareName ? library : local, out handle))
+            {
+                Libraries.Add(local, handle);
+                return handle;
+            }
+
+            var path = File.Exists(local) ? local : ModNativeLibraries.Find(library, context.ModDirectory);
+            if (path is not null && OperatingSystem.IsAndroid())
+            {
+                var relativePath = Path.GetRelativePath(context.ModDirectory, path);
+                if (!relativePath.StartsWith("../", StringComparison.Ordinal))
+                    path = ModNativeLibraries.Prepare(path,
+                        (context as IModNativeLibraryContext)?.NativeLibraryCacheDirectory);
+            }
+            string key = path ?? local;
+            if (Libraries.TryGetValue(key, out handle)) return handle;
+            handle = NativeLibrary.Load(path ?? library);
+            Libraries.Add(key, handle);
             return handle;
         }
     }

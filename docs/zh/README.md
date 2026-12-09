@@ -16,11 +16,13 @@ dotnet run --project samples/HeadlessHost -c Release -- --once
 
 测试项目和 `HeadlessHost` 可以单独运行，无需安装 Android workload。`HeadlessHost` 构建时复制 `HelloMod`，运行时加载它后退出。[示例索引](../../samples/INTEGRATIONS.zh-CN.md)
 
-## DLL 发布包
+## 发布包
 
-安装前面的构建依赖和 Python 3，在仓库根目录执行 `python tools/package_dlls.py 2.0.0`。脚本会构建 Release DLL 并生成 `artifacts/release/StArray.ModManager-2.0.0.zip`，根目录下包含 `core/`、`android/`、`linux/`、`windows/` 和 `analyzer/`。`android/ref/` 中的 `Mono.Android.dll` 和 `Java.Interop.dll` 用于编译，运行时实现由宿主 App 提供。
+安装前面的构建依赖、Python 3、`zip` 和 `unzip`，在仓库根目录用 Bash 执行 `python tools/package_dlls.py 2.0.0`。脚本会构建 Release DLL 和 Android AAR，并生成 `artifacts/release/StArray.ModManager-2.0.0.zip`，根目录下包含 `core/`、`android/`、`linux/`、`windows/` 和 `analyzer/`。
 
-推送 `2.0.0` 或 `v2.0.0` 之类的版本标签，或手动运行 **Build DLL archive** 并填写版本。ZIP 可从运行记录的 **Artifacts** 下载。需要发布时，在创建 GitHub Release 时手动添加这个 ZIP。[构建工作流](../../.github/workflows/build-dlls.yml)
+`android/StArray.ModManager.Android.net11-coreclr-arm64.aar` 可供 Java 和 Kotlin 应用通过 Gradle 接入。`android/ref/` 中的 `Mono.Android.dll` 和 `Java.Interop.dll` 是编译引用，运行时实现由宿主 App 提供。[Android 接入指南](ANDROID.md)
+
+推送 `2.0.0` 或 `v2.0.0` 之类的版本标签，或手动运行 **Build release archive** 并填写版本。ZIP 可从运行记录的 **Artifacts** 下载。需要发布时，在创建 GitHub Release 时手动添加这个 ZIP。[构建工作流](../../.github/workflows/build-dlls.yml)
 
 ## 接入指南
 
