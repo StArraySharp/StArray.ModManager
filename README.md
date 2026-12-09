@@ -10,4 +10,4 @@
 dotnet run --project samples/HeadlessHost -c Release -- --once
 ```
 
-完整构建、测试和各平台接入方式见文档。[中文示例索引](samples/INTEGRATIONS.zh-CN.md) · [English sample index](samples/INTEGRATIONS.md) · [架构说明](ARCHITECTURE.md)
+完整构建、测试和各平台接入方式见文档。[中文示例索引](samples/INTEGRATIONS.zh-CN.md) · [English sample index](samples/INTEGRATIONS.md)
