@@ -1,0 +1,58 @@
+name: Build DLL archive
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for the build artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37'
+      - name: Install Android workload
+        run: dotnet workload restore src/StArray.ModManager.Android/StArray.ModManager.Android.csproj
+      - name: Resolve version
+        id: version
+        env:
+          VERSION_TAG: ${{ github.ref_name }}
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          version="${MANUAL_VERSION:-${VERSION_TAG#v}}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo 'Invalid release version.' >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Build and package DLLs
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 tools/package_dlls.py "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StArray.ModManager-${{ steps.version.outputs.version }}
+          path: artifacts/release/StArray.ModManager-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
