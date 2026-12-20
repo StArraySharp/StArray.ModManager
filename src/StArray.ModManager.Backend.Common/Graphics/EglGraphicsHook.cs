@@ -13,6 +13,7 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
     private readonly Action<Exception>? _diagnostic;
     private readonly nint _library;
     private readonly object _gate = new();
+    private readonly object _lifecycle = new();
     private readonly Dictionary<(nint Display, nint Surface), State> _surfaces = new();
     private readonly List<IDisposable> _installed = new();
     private readonly List<Action> _disableHooks = new();
@@ -46,13 +47,22 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
         _sink = sink;
         _diagnostic = diagnostic;
         _library = NativeLibrary.Load(libraryPath);
-        _query = Get<QuerySurface>("eglQuerySurface");
-        _currentContext = Get<GetCurrentContext>("eglGetCurrentContext");
-        _queryApi = Get<QueryApi>("eglQueryAPI");
+        try
+        {
+            _query = Get<QuerySurface>("eglQuerySurface");
+            _currentContext = Get<GetCurrentContext>("eglGetCurrentContext");
+            _queryApi = Get<QueryApi>("eglQueryAPI");
+        }
+        catch
+        {
+            NativeLibrary.Free(_library);
+            throw;
+        }
     }
 
     public void Install()
     {
+        lock (_lifecycle)
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -64,7 +74,7 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
                 _getProc = Add("eglGetProcAddress", new GetProcAddress(OnGetProcAddress));
                 _makeCurrent = Add("eglMakeCurrent", new MakeCurrent(OnMakeCurrent));
                 foreach (string name in new[] { "eglSwapBuffersWithDamageKHR", "eglSwapBuffersWithDamageEXT" })
-                    if (NativeLibrary.TryGetExport(_library, name, out nint address)) InstallDamage(name, address);
+                    if (NativeLibrary.TryGetExport(_library, name, out nint address)) InstallDamage(name, address, enable: false);
             }
             catch { Dispose(); throw; }
         }
@@ -85,12 +95,25 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
     /// <summary>Enable only after all original-function holders are published.</summary>
     public void Enable()
     {
-        Install();
-        _swap!.Enable();
-        _destroy!.Enable();
-        _getProc!.Enable();
-        _makeCurrent!.Enable();
-        lock (_gate) foreach (var hook in _damage.Values) hook.Enable();
+        lock (_lifecycle)
+        {
+            Install();
+            if (_suspended) throw new InvalidOperationException("The EGL adapter has already been quiesced.");
+            try
+            {
+                _swap!.Enable();
+                _destroy!.Enable();
+                _makeCurrent!.Enable();
+                lock (_gate) foreach (var hook in _damage.Values) hook.Enable();
+                // Enable dynamic extension discovery last to avoid enabling a new hook twice.
+                _getProc!.Enable();
+            }
+            catch
+            {
+                Quiesce();
+                throw;
+            }
+        }
     }
 
     private uint OnSwap(nint display, nint surface)
@@ -101,11 +124,11 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
         finally { _rendering = false; }
     }
 
-    private void InstallDamage(string name, nint address)
+    private void InstallDamage(string name, nint address, bool enable)
     {
         lock (_gate)
         {
-            if (_disposed || _damage.ContainsKey(name) || !_damageTargets.Add(address)) return;
+            if (_disposed || _suspended || _damage.ContainsKey(name) || _damageTargets.Contains(address)) return;
             INativeHook<SwapWithDamage>? hook = null;
             SwapWithDamage detour = (display, surface, rectangles, count) =>
             {
@@ -125,10 +148,11 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
                 finally { _rendering = false; }
             };
             hook = _hooks.Create(address, detour);
+            _damageTargets.Add(address);
             _damage.Add(name, hook);
             _installed.Add(hook);
             _disableHooks.Add(hook.Disable);
-            hook.Enable();
+            if (enable) hook.Enable();
         }
     }
 
@@ -139,7 +163,7 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
         {
             string? text = Marshal.PtrToStringUTF8(name);
             if (address != 0 && text is "eglSwapBuffersWithDamageKHR" or "eglSwapBuffersWithDamageEXT")
-                InstallDamage(text, address);
+                InstallDamage(text, address, enable: true);
         }
         catch (Exception error) { Report(error); }
         return address;
@@ -241,6 +265,7 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
     public void Quiesce()
     {
         IQuiescentResource[] resources;
+        lock (_lifecycle)
         lock (_gate)
         {
             _suspended = true;

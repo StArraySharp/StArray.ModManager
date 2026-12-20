@@ -20,7 +20,7 @@ LIBRARIES = (
     ("core", "src/StArray.ModManager", "net10.0", "StArray.ModManager"),
     ("core", "src/StArray.ModManager.Backend.Common", "net10.0", "StArray.ModManager.Backend.Common"),
     ("core", "src/StArray.ModManager.Backend.Unity", "net10.0", "StArray.ModManager.Backend.Unity"),
-    ("core", "src/StArray.ModManager/ImGui", "net10.0", "StArray.ModManager.ImGui"),
+    ("core", "src/StArray.ModManager.ImGui", "net10.0", "StArray.ModManager.ImGui"),
     ("core", "external/Seam", "net10.0", "Seam"),
     ("android", "src/StArray.ModManager.Android", "net11.0-android/android-arm64", "StArray.ModManager.Android"),
     ("android", "src/StArray.ModManager.Android.Manager", "net11.0-android", "StArray.ModManager.Android.Manager"),
@@ -83,6 +83,8 @@ def main():
     }
     files.update(android_references())
     files[f"android/{ANDROID_AAR}"] = ROOT / "artifacts" / "android" / ANDROID_AAR
+    files["LICENSE"] = ROOT / "LICENSE"
+    files["COPYING"] = ROOT / "COPYING"
 
     output = ROOT / "artifacts" / "release" / f"StArray.ModManager-{args.version}.zip"
     output.parent.mkdir(parents=True, exist_ok=True)

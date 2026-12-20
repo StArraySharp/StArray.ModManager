@@ -60,7 +60,7 @@ When installing a native hook for the first time, `ISeamPatchCoordinator` must c
 Run from the repository root. See [Android](ANDROID.md) for Android native dependencies and device setup.
 
 ```bash
-dotnet build src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj
+dotnet build src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj
 dotnet test tests/StArray.ModManager.Remake.Tests/StArray.ModManager.Remake.Tests.csproj \
   --filter "FullyQualifiedName~ImGuiFrameSinkTests|FullyQualifiedName~WindowsGraphicsTests|FullyQualifiedName~UnixGraphicsTests"
 ```

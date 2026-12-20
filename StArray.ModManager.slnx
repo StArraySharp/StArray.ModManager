@@ -7,12 +7,13 @@
     <Project Path="src/StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
     <Project Path="src/StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
     <Project Path="src/StArray.ModManager/StArray.ModManager.csproj" />
-    <Project Path="src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <Project Path="src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
     <Project Path="src/StArray.ModManager.Windows/StArray.ModManager.Windows.csproj" />
     <Project Path="src/StArray.ModManager.Windows/Bootstrap/Corehold/StArray.ModManager.Windows.Corehold.csproj" />
     <Project Path="src/StArray.ModManager.Linux/StArray.ModManager.Linux.csproj" />
     <Project Path="src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
     <Project Path="src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
+    <Project Path="src/StArray.ModManager.iOS/StArray.ModManager.iOS.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/CrossPlatformMod/CrossPlatformMod.csproj" />

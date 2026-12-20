@@ -79,7 +79,7 @@ public static class RuntimeNativeLibraries
             if (!libraryName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 yield return libraryName + ".dll";
         }
-        else if (OperatingSystem.IsMacOS())
+        else if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS())
         {
             if (!libraryName.EndsWith(".dylib", StringComparison.OrdinalIgnoreCase))
             {
@@ -110,6 +110,7 @@ public static class RuntimeNativeLibraries
 
         var operatingSystem = OperatingSystem.IsWindows() ? "win"
             : OperatingSystem.IsAndroid() ? "android"
+            : OperatingSystem.IsIOS() && !OperatingSystem.IsMacCatalyst() ? "ios"
             : OperatingSystem.IsMacOS() ? "osx"
             : OperatingSystem.IsLinux() ? "linux"
             : "unknown";

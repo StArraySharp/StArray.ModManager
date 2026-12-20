@@ -13,5 +13,6 @@
 | [ExistingImGui](ExistingImGui/README.md) | Draw a read-only mod panel in a host-owned ImGui frame. |
 | [AndroidApp](AndroidApp/README.md) | Start and stop ModManager from a standalone Java Android app using the preview CoreCLR AAR. |
 | [AndroidEglHook](AndroidEglHook/README.md) | Manage Mods in a touch-enabled ImGui window over an Android app's EGL frame. |
+| [iOSApp](iOSApp/README.md) | Run an iOS ARM64 CoreCLR host with a touch-operated ImGui and Metal panel and system keyboard search. |
 
 For native graphics hooks, Unity runtime reflection, and Android hosting details, see the integration guides. [Graphics](../docs/en/GRAPHICS.md) · [Unity](../docs/en/UNITY.md) · [Android](../docs/en/ANDROID.md)

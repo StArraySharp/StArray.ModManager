@@ -52,8 +52,8 @@ aar="$workspace_root/artifacts/android/StArray.ModManager.Android.net11-coreclr-
 for required in "$apk" "$java_inputs" "$aar_manifest"; do
   [[ -s "$required" ]] || { echo "Required AAR input is missing or empty: $required" >&2; exit 1; }
 done
-[[ -f "$app_obj/bin/classes/com/starray/modmanager/AndroidModManager.class" ]] || {
-  echo "The Java Callable Wrapper for AndroidModManager was not generated." >&2
+[[ -f "$app_obj/bin/classes/com/starray/modmanager/AndroidEglSmmBridge.class" ]] || {
+  echo "The Java Callable Wrapper for AndroidEglSmmBridge was not generated." >&2
   exit 1
 }
 

@@ -15,6 +15,5 @@
   <ItemGroup>
     <ProjectReference Include="../StArray.ModManager/StArray.ModManager.csproj" />
     <ProjectReference Include="../StArray.ModManager.Backend.Common/StArray.ModManager.Backend.Common.csproj" />
-    <Compile Include="../StArray.ModManager.Linux/Posix/**/*.cs" Link="Posix/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

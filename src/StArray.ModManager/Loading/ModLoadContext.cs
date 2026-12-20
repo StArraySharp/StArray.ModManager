@@ -12,9 +12,8 @@ internal sealed class ModLoadContext(string entryPath, IReadOnlyDictionary<strin
 
     private static AssemblyDependencyResolver? CreateResolver(string entryPath, Action<string, Exception?>? diagnostic)
     {
-        // Android initializes CoreCLR directly from the APK assembly store.
-        // Its host does not provide the desktop hostpolicy component resolver.
-        if (OperatingSystem.IsAndroid()) return null;
+        // The mobile hosts initialize CoreCLR directly, without desktop hostpolicy.
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()) return null;
         try { return new AssemblyDependencyResolver(entryPath); }
         catch (InvalidOperationException error) when (error.Message.Contains(
             "Hostpolicy must be initialized and corehost_main must have been called before calling corehost_resolve_component_dependencies",

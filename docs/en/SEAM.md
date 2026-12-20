@@ -1,6 +1,6 @@
 # Seam native hooks
 
-The Windows, Linux, Android, and Corehold backends use [Seam](https://github.com/StArraySharp/Seam) source through a `ProjectReference`. Use the .NET SDK specified by the root `global.json` and place the source under `external/Seam`.
+The Windows, Linux, Android, iOS sample, and Corehold backends use [Seam](https://github.com/StArraySharp/Seam) source through a `ProjectReference`. Use the .NET SDK specified by the root `global.json` and place the source under `external/Seam`.
 
 ## Set up the source
 

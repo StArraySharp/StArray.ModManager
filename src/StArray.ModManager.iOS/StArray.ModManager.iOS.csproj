@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StArray.ModManager/StArray.ModManager.csproj" />
+    <PackageReference Include="ImGui4NET" Version="1.93.1" />
+    <Compile Include="../Mobile/*.cs" Link="Mobile/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

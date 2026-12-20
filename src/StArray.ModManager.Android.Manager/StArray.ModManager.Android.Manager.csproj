@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
-    <ProjectReference Include="../StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
+    <Compile Include="../Mobile/*.cs" Link="Mobile/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

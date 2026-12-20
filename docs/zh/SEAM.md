@@ -1,6 +1,6 @@
 # Seam 原生 Hook
 
-Windows、Linux、Android 和 Corehold 通过 `ProjectReference` 使用 [Seam](https://github.com/StArraySharp/Seam) 源码。构建需要仓库根目录 `global.json` 指定的 .NET SDK，源码应位于 `external/Seam`。
+Windows、Linux、Android、iOS 示例和 Corehold 通过 `ProjectReference` 使用 [Seam](https://github.com/StArraySharp/Seam) 源码。构建需要仓库根目录 `global.json` 指定的 .NET SDK，源码应位于 `external/Seam`。
 
 ## 准备源码
 

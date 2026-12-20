@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
-    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
   </ItemGroup>
 </Project>

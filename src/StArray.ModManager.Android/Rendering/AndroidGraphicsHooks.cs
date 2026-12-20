@@ -3,6 +3,9 @@ using StArray.ModManager.Backend.Common.Graphics.Vulkan;
 using StArray.ModManager.Backend.Common.Hooks;
 using StArray.ModManager.Platforms.Posix;
 
+// Preserve references compiled against the old platform assembly.
+[assembly: System.Runtime.CompilerServices.TypeForwardedTo(typeof(EglGraphicsHook))]
+
 namespace StArray.ModManager.Android.Rendering;
 
 /// <summary>Explicit Android graphics adapters; construction does not install any hooks.</summary>

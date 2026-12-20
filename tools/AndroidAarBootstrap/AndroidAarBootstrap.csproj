@@ -13,5 +13,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/StArray.ModManager.Android.Aar/AndroidEglSmmBridge.cs" Link="AndroidEglSmmBridge.cs" />
   </ItemGroup>
 </Project>

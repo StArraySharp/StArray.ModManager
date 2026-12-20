@@ -24,6 +24,35 @@ public sealed class HostTests
         Assert.That(host.Mods, Is.Empty);
     }
 
+    [Test]
+    public async Task DeepDependenciesStartAndUnwindInOrder()
+    {
+        const int count = 10000;
+        var calls = new List<string>();
+        var builder = ModManagerHost.CreateBuilder();
+        for (int i = 0; i < count; i++)
+            builder.AddPlugin(new Plugin(i.ToString("D5"), calls, i + 1 < count ? [(i + 1).ToString("D5")] : []));
+        await using var host = builder.Build();
+        await host.StartAsync();
+        Assert.That(calls, Is.EqualTo(Enumerable.Range(0, count).Reverse().Select(i => $"+{i:D5}")));
+        calls.Clear();
+        await host.StopAsync();
+        Assert.That(calls, Is.EqualTo(Enumerable.Range(0, count).SelectMany(i => new[] { $"-{i:D5}", $"dispose:{i:D5}" })));
+    }
+
+    [Test]
+    public async Task CancellationDuringLastLoadUnwindsStartedModsAndReleasesHost()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var calls = new List<string>();
+        await using var host = ModManagerHost.CreateBuilder()
+            .AddPlugin(new Plugin("last", calls, loaded: cancellation.Cancel)).Build();
+        Assert.ThrowsAsync<OperationCanceledException>(() => host.StartAsync(cancellation.Token));
+        Assert.That(calls, Is.EqualTo(new[] { "+last", "-last", "dispose:last" }));
+        await using var next = ModManagerHost.CreateBuilder().Build();
+        await next.StartAsync();
+    }
+
     [TestCase("missing")]
     [TestCase("cycle")]
     [TestCase("duplicate")]
@@ -237,7 +266,7 @@ public sealed class HostTests
     }
 
     private sealed class Plugin(string id, List<string> calls, string[]? dependencies = null, bool fail = false,
-        IDisposable? additionalResource = null) : IContextualModPlugin
+        IDisposable? additionalResource = null, Action? loaded = null) : IContextualModPlugin
     {
         public string Id => id;
         public string Name => id;
@@ -251,6 +280,7 @@ public sealed class HostTests
             calls.Add("+" + id);
             context.Own(new Callback(() => calls.Add("dispose:" + id)));
             if (additionalResource is not null) context.Own(additionalResource);
+            loaded?.Invoke();
             if (fail) throw new InvalidOperationException("Partial initialization");
         }
         public void OnUnload() => calls.Add("-" + id);

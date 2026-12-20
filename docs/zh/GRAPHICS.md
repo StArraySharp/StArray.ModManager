@@ -60,7 +60,7 @@ GLX 处理 `glXSwapBuffers`。EGL 处理 `eglSwapBuffers` 和 KHR/EXT swap-with-
 从仓库根目录运行。Android 原生依赖和设备接入另见 [Android](ANDROID.md)。
 
 ```bash
-dotnet build src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj
+dotnet build src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj
 dotnet test tests/StArray.ModManager.Remake.Tests/StArray.ModManager.Remake.Tests.csproj \
   --filter "FullyQualifiedName~ImGuiFrameSinkTests|FullyQualifiedName~WindowsGraphicsTests|FullyQualifiedName~UnixGraphicsTests"
 ```

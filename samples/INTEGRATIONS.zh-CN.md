@@ -13,5 +13,6 @@
 | [ExistingImGui](ExistingImGui/README.zh-CN.md) | 在宿主已有的 ImGui 帧中绘制只读 Mod 面板。 |
 | [AndroidApp](AndroidApp/README.zh-CN.md) | 在独立 Java Android 应用中使用预览版 CoreCLR AAR 启动和停止 ModManager。 |
 | [AndroidEglHook](AndroidEglHook/README.zh-CN.md) | 在 Android 应用的 EGL 画面上通过 ImGui 窗口触控管理 Mod。 |
+| [iOSApp](iOSApp/README.zh-CN.md) | 在 iOS ARM64 CoreCLR 宿主中通过 ImGui 和 Metal 面板触控管理 Mod，使用系统键盘搜索。 |
 
 原生图形 Hook、Unity 运行时反射及 Android 宿主接入细节见平台指南。[图形接入](../docs/zh/GRAPHICS.md) · [Unity](../docs/zh/UNITY.md) · [Android](../docs/zh/ANDROID.md)

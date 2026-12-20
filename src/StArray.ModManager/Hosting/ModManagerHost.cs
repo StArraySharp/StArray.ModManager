@@ -64,11 +64,16 @@ public sealed class ModManagerHost : IAsyncDisposable
                 foreach (var source in _sources)
                     await foreach (var candidate in source.DiscoverAsync(cancellationToken).ConfigureAwait(false))
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         var path = Path.GetFullPath(candidate.AssemblyPath);
                         if (!paths.Add(path)) continue;
                         _loaded.Add(Load(candidate with { AssemblyPath = path }));
                     }
-                foreach (var mod in SortDependencies(_loaded))
+                // Keep _started a prefix of _loaded, even when startup fails midway.
+                var ordered = SortDependencies(_loaded, cancellationToken);
+                _loaded.Clear();
+                _loaded.AddRange(ordered);
+                foreach (var mod in _loaded)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     RestoreSettings(mod);
@@ -77,6 +82,7 @@ public sealed class ModManagerHost : IAsyncDisposable
                     if (mod.Plugin is IContextualModPlugin contextual) contextual.OnLoad(mod.Context);
                     else mod.Plugin.OnLoad();
                 }
+                cancellationToken.ThrowIfCancellationRequested();
                 Volatile.Write(ref _snapshot, Array.AsReadOnly(_started.Select(m => m.Snapshot).ToArray()));
                 SetState(HostState.Running);
             }
@@ -211,7 +217,7 @@ public sealed class ModManagerHost : IAsyncDisposable
             plugin.Dependencies?.ToArray() ?? throw new InvalidDataException($"Mod {plugin.Id} has a null dependency list."));
     }
 
-    private static IReadOnlyList<LoadedMod> SortDependencies(List<LoadedMod> mods)
+    private static IReadOnlyList<LoadedMod> SortDependencies(List<LoadedMod> mods, CancellationToken cancellationToken)
     {
         var byId = new Dictionary<string, LoadedMod>(StringComparer.Ordinal);
         foreach (var mod in mods)
@@ -219,19 +225,33 @@ public sealed class ModManagerHost : IAsyncDisposable
         var visiting = new HashSet<string>(StringComparer.Ordinal);
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var result = new List<LoadedMod>();
-        void Visit(LoadedMod mod)
+        // A deep dependency chain must not consume the process call stack.
+        var stack = new Stack<(LoadedMod Mod, int Next)>();
+        foreach (var root in mods.OrderBy(m => m.Snapshot.Id, StringComparer.Ordinal))
         {
-            var id = mod.Snapshot.Id;
-            if (visited.Contains(id)) return;
-            if (!visiting.Add(id)) throw new InvalidDataException($"Cyclic Mod dependency at {id}");
-            foreach (var dependency in mod.Dependencies)
+            stack.Push((root, 0));
+            while (stack.TryPop(out var frame))
             {
-                if (!byId.TryGetValue(dependency, out var target)) throw new InvalidDataException($"{id} requires missing Mod {dependency}");
-                Visit(target);
+                cancellationToken.ThrowIfCancellationRequested();
+                var (mod, next) = frame;
+                var id = mod.Snapshot.Id;
+                if (visited.Contains(id)) continue;
+                if (next == 0 && !visiting.Add(id))
+                    throw new InvalidDataException($"Cyclic Mod dependency at {id}");
+                if (next == mod.Dependencies.Count)
+                {
+                    visiting.Remove(id);
+                    visited.Add(id);
+                    result.Add(mod);
+                    continue;
+                }
+                var dependency = mod.Dependencies[next];
+                if (string.IsNullOrWhiteSpace(dependency) || !byId.TryGetValue(dependency, out var target))
+                    throw new InvalidDataException($"{id} requires missing Mod {dependency}");
+                stack.Push((mod, next + 1));
+                stack.Push((target, 0));
             }
-            visiting.Remove(id); visited.Add(id); result.Add(mod);
         }
-        foreach (var mod in mods.OrderBy(m => m.Snapshot.Id, StringComparer.Ordinal)) Visit(mod);
         return result;
     }
 
@@ -239,14 +259,13 @@ public sealed class ModManagerHost : IAsyncDisposable
     {
         var errors = new List<Exception>();
         // Retain a failed dependent and all of its dependencies for a later StopAsync retry.
-        // All loaded Mods are in topological startup order once validation succeeds.
-        var order = _started.Concat(_loaded.Where(m => !_started.Contains(m))).ToArray();
-        for (var i = order.Length - 1; i >= 0; i--)
+        while (_loaded.Count > 0)
         {
-            var mod = order[i];
+            var mod = _loaded[^1];
+            bool started = _started.Count == _loaded.Count;
             try { mod.Context.Quiesce(); }
             catch (Exception error) { errors.Add(error); break; }
-            if (_started.Contains(mod) && !mod.UnloadAttempted)
+            if (started && !mod.UnloadAttempted)
             {
                 mod.UnloadAttempted = true;
                 try { mod.Plugin.OnUnload(); } catch (Exception error) { errors.Add(error); }
@@ -255,8 +274,8 @@ public sealed class ModManagerHost : IAsyncDisposable
             catch (Exception error) { errors.Add(error); break; }
             try { mod.LoadContext?.Unload(); }
             catch (Exception error) { errors.Add(error); break; }
-            _started.Remove(mod);
-            _loaded.Remove(mod);
+            if (started) _started.RemoveAt(_started.Count - 1);
+            _loaded.RemoveAt(_loaded.Count - 1);
         }
         Volatile.Write(ref _snapshot, Array.AsReadOnly(_loaded.Select(m => m.Snapshot).ToArray()));
         foreach (var error in errors)

@@ -28,7 +28,7 @@ await host.StartAsync();
 await host.StopAsync();
 ```
 
-默认使用应用私有的 `FilesDir/mods` 和 `FilesDir/mod-data`，日志标签为 `StArray.ModManager`。应用可用 `modDirectory` 指定普通文件系统路径，或用 `.AddModDirectory(...)` 添加目录。通过 SAF 取得的 `content://` 应复制到应用控制的目录，或者交给自定义 Mod source。宿主服务可通过 `applicationServices` 传入，优先于惰性创建的 Seam `INativeHookFactory`。集成 Unity 时，传入 Unity 会话作为应用服务并显式共享后端程序集。[Unity 后端](UNITY.md)
+默认使用 ADOFAI 共享目录 `ADOFAI/ModManager/mods` 作为 Mod 目录，`FilesDir/mod-data` 仍用于 Mod 私有数据。创建 `ADOFAI/enable_mod_manager` 后才会启动管理器。标记文件为空时只启用已有 Mod，若文件内容是 HTTP(S) 地址，启动时会下载 ZIP 或 DLL 并安装到该目录。应用可用 `modDirectory` 指定其他普通文件系统路径，或用 `.AddModDirectory(...)` 添加目录。通过 SAF 取得的 `content://` 应复制到应用控制的目录，或者交给自定义 Mod source。宿主服务可通过 `applicationServices` 传入，优先于惰性创建的 Seam `INativeHookFactory`。集成 Unity 时，传入 Unity 会话作为应用服务并显式共享后端程序集。[Unity 后端](UNITY.md)
 
 ## Mod 使用 Android API 和可选 DEX
 

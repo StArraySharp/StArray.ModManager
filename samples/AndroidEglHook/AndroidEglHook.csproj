@@ -15,7 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
     <ProjectReference Include="../../src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
-    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
     <AndroidNativeLibrary Include="$(EglShim)" Abi="arm64-v8a" />
     <AndroidNativeLibrary Include="$(NdkCppRuntime)" Abi="arm64-v8a" Condition="'$(NdkCppRuntime)' != ''" />
   </ItemGroup>

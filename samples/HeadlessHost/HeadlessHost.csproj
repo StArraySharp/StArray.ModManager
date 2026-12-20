@@ -5,7 +5,11 @@
     <ProjectReference Include="../HelloMod/HelloMod.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="CopyExampleMod" AfterTargets="Build">
-    <ItemGroup><ModFiles Include="../HelloMod/bin/$(Configuration)/net10.0/HelloMod.*" /></ItemGroup>
+    <MSBuild Projects="../HelloMod/HelloMod.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="HelloModTarget" />
+    </MSBuild>
+    <PropertyGroup><ModOutput>@(HelloModTarget->'%(RootDir)%(Directory)')</ModOutput></PropertyGroup>
+    <ItemGroup><ModFiles Include="$(ModOutput)HelloMod.*" /></ItemGroup>
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(OutDir)Mods/HelloMod" />
   </Target>
 </Project>

@@ -8,7 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
-    <ProjectReference Include="../../src/StArray.ModManager/ImGui/StArray.ModManager.ImGui.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
     <ProjectReference Include="../../src/StArray.ModManager.Windows/StArray.ModManager.Windows.csproj" />
     <ProjectReference Include="../../src/StArray.ModManager.Backend.Unity/StArray.ModManager.Backend.Unity.csproj" />
     <ProjectReference Include="../../src/StArray.ModManager.Windows/Bootstrap/Corehold/StArray.ModManager.Windows.Corehold.csproj" />
