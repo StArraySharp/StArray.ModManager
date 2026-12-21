@@ -85,6 +85,7 @@ def main():
     files[f"android/{ANDROID_AAR}"] = ROOT / "artifacts" / "android" / ANDROID_AAR
     files["LICENSE"] = ROOT / "LICENSE"
     files["COPYING"] = ROOT / "COPYING"
+    files["FONT-AWESOME-LICENSE.txt"] = ROOT / "src/StArray.ModManager.ImGui/Fonts/FONT-AWESOME-LICENSE.txt"
 
     output = ROOT / "artifacts" / "release" / f"StArray.ModManager-{args.version}.zip"
     output.parent.mkdir(parents=True, exist_ok=True)
