@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+示例在 `Documents/StArray.ModManager` 中保存 `disabled.json`、`interface.json` 和 `imgui.ini`。主窗口跟随安全区域和键盘调整大小，其他窗口的布局由 ImGui 保存。
+
 启动页由 Dear ImGui 和 Metal 绘制。签名安装后，先为当前进程启用 JIT，再点 **Start after enabling JIT**。首次创建 `Documents/StArray.ModManager/mods` 时会复制 Hello Mod。管理面板与 Android 共享，支持开关、扫描、搜索、日志、界面偏好及 Mod 提供的设置。点搜索框调起系统键盘。
 
 **Add Mod** 从系统文件选择器导入单个托管 DLL，不覆盖同名文件。多文件 Mod 请用“文件”复制到上述目录后点 **Scan**。只加载可信的 Mod。

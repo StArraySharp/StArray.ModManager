@@ -25,8 +25,6 @@ internal sealed class EglFrame : IDisposable
     private ImGuiFrameSink? _sink;
     private INativeHook<SwapBuffers>? _hook;
     private Exception? _renderError;
-    private bool _placeWindow = true;
-    private bool _sizeWindow = true;
 
     internal readonly record struct TextEditor(uint Id, bool Multiline, bool Password);
 
@@ -37,7 +35,7 @@ internal sealed class EglFrame : IDisposable
     private static extern nint GetGlProcAddress([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
     public EglFrame(global::Android.Views.Surface window, int width, int height, float density,
-        IAndroidManager manager)
+        IAndroidManager manager, string imGuiDirectory)
     {
         _display = EGL14.EglGetDisplay(EGL14.EglDefaultDisplay)!;
         Check(_display.NativeHandle != 0, "eglGetDisplay");
@@ -64,7 +62,7 @@ internal sealed class EglFrame : IDisposable
             Check(_surface!.NativeHandle != 0, "eglCreateWindowSurface");
             _frame = new GraphicsFrame(new GraphicsSurface(GraphicsApi.OpenGLES, (nint)_surface.NativeHandle),
                 (nint)_display.NativeHandle, (nint)_context.NativeHandle, 0, 0, width, height, 1);
-            _sink = CreateSink(density, manager.CreatePanel(density));
+            _sink = CreateSink(density, manager.CreatePanel(density), imGuiDirectory);
             _hook = new SeamNativeHookFactory(Coordinator).Create<SwapBuffers>(SwapEntry, RenderAndSwap);
             _hook.Enable();
         }
@@ -75,46 +73,17 @@ internal sealed class EglFrame : IDisposable
         }
     }
 
-    private unsafe ImGuiFrameSink CreateSink(float density, IAndroidManagerPanel panel) => new(new ImGuiFrontendOptions
+    private ImGuiFrameSink CreateSink(float density, IAndroidManagerPanel panel, string imGuiDirectory) => new(new ImGuiFrontendOptions
     {
+        IniFilePath = Path.Combine(imGuiDirectory, "imgui.ini"),
+        InitializeContext = panel.InitializeStyle,
         GetGlProcAddress = (_, name) => GetGlProcAddress(name),
-        Draw = current =>
+        Draw = _ =>
         {
-            if (_placeWindow)
-            {
-                LoadSystemFont();
-                panel.InitializeStyle();
-                Gui.SetNextWindowPos(new ImVec2 { x = 10 * density, y = 10 * density }, default, default);
-                _placeWindow = false;
-            }
-            if (_sizeWindow)
-            {
-                Gui.SetNextWindowSize(new ImVec2
-                {
-                    x = Math.Max(1, current.Width - 20 * density),
-                    y = Math.Max(1, current.Height - 20 * density)
-                }, default);
-                _sizeWindow = false;
-            }
+            Gui.SetNextWindowPos(new ImVec2 { x = 10 * density, y = 10 * density }, (int)ImGuiCond.ImGuiCond_FirstUseEver, default);
             panel.Draw();
         }
     });
-
-    private static unsafe void LoadSystemFont()
-    {
-        // The default ImGui font only covers a small Latin range. Prefer a system font
-        // with Chinese glyphs on devices that ship one.
-        string[] paths = ["/system/fonts/HarmonyOS_Sans_SC.ttf", "/system/fonts/NotoSansCJK-Regular.ttc"];
-        foreach (var path in paths)
-        {
-            if (!File.Exists(path)) continue;
-            var io = Gui.GetIO();
-            var font = ImFontAtlas.AddFontFromFileTTF(io->Fonts, path, 0, null, null);
-            if (font == null) continue;
-            io->FontDefault = font;
-            break;
-        }
-    }
 
     private uint RenderAndSwap(nint display, nint surface)
     {
@@ -127,7 +96,6 @@ internal sealed class EglFrame : IDisposable
     {
         if (_frame.Width == width && _frame.Height == height) return;
         _frame = _frame with { Width = width, Height = height };
-        _sizeWindow = true;
     }
 
     public unsafe TextEditor Draw()

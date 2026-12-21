@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using ImGui4NET;
 using StArray.ModManager.Backend.Common.Graphics;
 using Gui = ImGui4NET.ImGui;
@@ -14,12 +15,15 @@ public interface IImGuiPlatformBackend : IDisposable
 
 public sealed class ImGuiFrontendOptions
 {
+    /// <summary>Sets up fonts and style for each new context before its first frame.</summary>
+    public Action? InitializeContext { get; init; }
     /// <summary>Draws inside the owned ImGui frame. No NewFrame/Render calls may be made here.</summary>
     public required Action<GraphicsFrame> Draw { get; init; }
     public Func<GraphicsFrame, IImGuiPlatformBackend?>? CreatePlatformBackend { get; init; }
     /// <summary>Resolves GL functions for the already current target context. Required for GL/GLES.</summary>
     public Func<GraphicsFrame, string, nint>? GetGlProcAddress { get; init; }
     public string? GlslVersion { get; init; }
+    public string? IniFilePath { get; init; }
     public int DirectX12DescriptorCapacity { get; init; } = 128;
 }
 
@@ -144,6 +148,7 @@ public sealed unsafe class ImGuiFrameSink : IGraphicsFrameSink, IDisposable
         private readonly GraphicsFrame _initial;
         private IImGuiRenderer? _renderer;
         private IImGuiPlatformBackend? _platform;
+        private nint _iniFile;
         private long _lastFrame = Stopwatch.GetTimestamp();
 
         internal Session(in GraphicsFrame frame, ImGuiFrontendOptions options, Func<GraphicsFrame, IImGuiRenderer>? rendererFactory)
@@ -154,11 +159,18 @@ public sealed unsafe class ImGuiFrameSink : IGraphicsFrameSink, IDisposable
             try
             {
                 Gui.SetCurrentContext(Context);
-                // SDK hosts choose persistence explicitly; avoid writing imgui.ini to target cwd.
-                Gui.GetIO()->IniFilename = null;
+                if (options.IniFilePath is { Length: > 0 } iniPath)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(iniPath)!);
+                    _iniFile = Marshal.StringToCoTaskMemUTF8(iniPath);
+                    Gui.GetIO()->IniFilename = (sbyte*)_iniFile;
+                }
+                else
+                    Gui.GetIO()->IniFilename = null;
                 Gui.StyleColorsDark();
                 _platform = options.CreatePlatformBackend?.Invoke(frame);
                 _platform?.Initialize();
+                options.InitializeContext?.Invoke();
                 _renderer = rendererFactory is not null ? rendererFactory(frame) : frame.Surface.Api switch
                 {
                     GraphicsApi.OpenGL or GraphicsApi.OpenGLES => new OpenGlImGuiRenderer(frame, options),
@@ -203,6 +215,11 @@ public sealed unsafe class ImGuiFrameSink : IGraphicsFrameSink, IDisposable
             _platform?.Dispose();
             _platform = null;
             Gui.DestroyContext(Context);
+            if (_iniFile != 0)
+            {
+                Marshal.FreeCoTaskMem(_iniFile);
+                _iniFile = 0;
+            }
             Context = null;
         }
     }

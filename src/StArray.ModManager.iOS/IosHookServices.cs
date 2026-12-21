@@ -28,16 +28,3 @@ internal sealed partial class ModManagement
         AddLog(Status);
     });
 }
-
-internal sealed partial class ModManagerPanel
-{
-    partial void DrawPlatformSettings()
-    {
-        Gui.SeparatorText("Seam");
-        Gui.TextWrapped("Tests a private function on a dedicated memory page.");
-        Gui.BeginDisabled(manager.Busy ? (byte)1 : (byte)0);
-        if (Gui.Button("Test native hook", new ImVec2 { y = 44 }) != 0)
-            manager.TestNativeHook();
-        Gui.EndDisabled();
-    }
-}

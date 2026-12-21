@@ -2,7 +2,7 @@ package com.starray.modmanager.sample;
 
 import android.content.Context;
 
-import com.starray.modmanager.AndroidModManager;
+import com.starray.modmanager.AndroidEglSmmBridge;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -10,7 +10,7 @@ import java.util.concurrent.Executors;
 final class ModManager {
     // The bridge belongs to the app process. All access happens on this worker.
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static AndroidModManager bridge;
+    private static AndroidEglSmmBridge bridge;
 
     private ModManager() {}
 
@@ -26,12 +26,12 @@ final class ModManager {
             String state;
             try {
                 if (bridge == null) {
-                    bridge = new AndroidModManager();
+                    bridge = new AndroidEglSmmBridge();
                 }
                 state = switch (action) {
                     case READ_STATE -> bridge.getState();
-                    case START -> "Running".equals(bridge.getState())
-                            ? "Running" : bridge.start(application, null);
+                    // This Activity has no EGL surface. Relative paths resolve under getFilesDir().
+                    case START -> bridge.configure(application, "mods", "mod-manager", "imgui", false);
                     case STOP -> bridge.stop();
                 };
                 if (state.startsWith("Error: ")) {

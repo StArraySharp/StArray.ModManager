@@ -1,14 +1,13 @@
 using StArray.ModManager.Hosting;
+using StArray.ModManager.ImGui;
 using StArray.ModManager.Mods;
 
 namespace StArray.ModManager.Mobile;
 
-internal sealed record LogEntry(DateTime Time, string Message, bool IsError);
-
-internal sealed partial class ModManagement : IAsyncDisposable
+internal sealed partial class ModManagement : IAsyncDisposable, IImGuiModManager
 {
     private readonly object _logLock = new();
-    private LogEntry[] _log = [];
+    private ImGuiLogEntry[] _log = [];
     private ModManagerHost? _host;
     private Task? _operation;
     private bool _closing;
@@ -22,9 +21,10 @@ internal sealed partial class ModManagement : IAsyncDisposable
     public string? Status { get; private set; }
     public bool StatusIsError { get; private set; }
     public float UiScale { get; set; } = 1;
+    public float FontScale { get; set; } = 1;
     public float ScrollbarWidth { get; set; } = 16;
     public float GrabSize { get; set; } = 20;
-    public IReadOnlyList<LogEntry> Messages => Volatile.Read(ref _log);
+    public IReadOnlyList<ImGuiLogEntry> Messages => Volatile.Read(ref _log);
 
     public void Start() => Run(StartHost);
     public void Stop() => Run(StopHost);
@@ -147,7 +147,7 @@ internal sealed partial class ModManagement : IAsyncDisposable
     {
         WriteLog(message, error);
         if (error is not null) message += ": " + error.GetBaseException().Message;
-        var entry = new LogEntry(DateTime.Now, message, error is not null);
+        var entry = new ImGuiLogEntry(DateTime.Now, message, error is not null);
         lock (_logLock)
             Volatile.Write(ref _log, [.. _log.TakeLast(149), entry]);
     }

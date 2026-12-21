@@ -4,21 +4,22 @@ using StArray.ModManager.Mods;
 
 namespace StArray.ModManager.Mobile;
 
-internal sealed partial class ModManagement(string root)
+internal sealed partial class ModManagement(string root, string stateDirectory, IServiceProvider? services)
 {
     private readonly DirectoryModSource _source = new(Path.Combine(root, "mods"));
-    private readonly string _settings = Path.Combine(root, "interface.json");
-    private readonly string _selection = Path.Combine(root, "disabled.json");
-    private record Settings(float UiScale, float ScrollbarWidth, float GrabSize);
+    private readonly string _settings = Path.Combine(stateDirectory, "interface.json");
+    private record Settings(float UiScale, float ScrollbarWidth, float GrabSize, float FontScale = 1);
     public bool PickRequested { get; set; }
 
     public void Initialize() => Run(async () =>
     {
-        if (File.Exists(_selection))
-            _disabled = JsonSerializer.Deserialize<HashSet<string>>(File.ReadAllText(_selection)) ?? [];
+        Directory.CreateDirectory(stateDirectory);
+        Directory.CreateDirectory(DirectoryPath);
+        _disabled = SelectionFile.Load(stateDirectory, _disabled);
         if (File.Exists(_settings) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(_settings)) is {} s)
         {
             UiScale = Math.Clamp(s.UiScale, .85f, 1.5f);
+            FontScale = Math.Clamp(s.FontScale, .75f, 1.5f);
             ScrollbarWidth = Math.Clamp(s.ScrollbarWidth, 12, 28);
             GrabSize = Math.Clamp(s.GrabSize, 16, 36);
         }
@@ -59,19 +60,21 @@ internal sealed partial class ModManagement(string root)
         File.Move(path + ".tmp", path, true);
     }
 
-    private Task StoreSelection(HashSet<string> disabled) => Store(_selection, disabled);
+    private Task StoreSelection(HashSet<string> disabled) => SelectionFile.Save(stateDirectory, disabled);
 
     public void SaveSettings() => Run(async () =>
     {
-        await Store(_settings, new Settings(UiScale, ScrollbarWidth, GrabSize));
+        await Store(_settings, new Settings(UiScale, ScrollbarWidth, GrabSize, FontScale));
         Status = "Settings saved";
         AddLog(Status);
     });
 
-    private ModManagerHostBuilder CreateBuilder(IModSource selection) =>
-        ModManagerHost.CreateBuilder(root).AddModSource(selection)
-            .UseServices(IosHookServices.Instance)
+    private ModManagerHostBuilder CreateBuilder(IModSource selection)
+    {
+        var builder = ModManagerHost.CreateBuilder(root).AddModSource(selection)
             .UseModInstallDirectory("mods").UseModDataDirectory("mod-data");
+        return services is null ? builder : builder.UseServices(services);
+    }
 
     private static void WriteLog(string message, Exception? error) =>
         System.Diagnostics.Debug.WriteLine($"{message} {error}");

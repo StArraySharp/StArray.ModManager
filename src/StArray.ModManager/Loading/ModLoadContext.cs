@@ -79,8 +79,20 @@ internal sealed class ModLoadContext(string entryPath, IReadOnlyDictionary<strin
         {
             if (!comparer.Equals(Path.GetDirectoryName(Path.GetFullPath(path))?.TrimEnd(Path.DirectorySeparatorChar), runtimeDirectory.TrimEnd(Path.DirectorySeparatorChar))) continue;
             if (OperatingSystem.IsAndroid() && !File.Exists(path)) continue;
-            var name = AssemblyName.GetAssemblyName(path);
-            if (IsFramework(name)) result[name.Name!] = name;
+            try
+            {
+                var name = AssemblyName.GetAssemblyName(path);
+                if (IsFramework(name)) result[name.Name!] = name;
+            }
+            catch (BadImageFormatException)
+            {
+                // The runtime directory also contains native host components such as
+                // hostpolicy.dll and coreclr.dll. They have no managed metadata.
+            }
+            catch (FileLoadException)
+            {
+                // Ignore runtime files that cannot be inspected as managed assemblies.
+            }
         }
         // Runtimes without TPA (for example a bundled Android host) can still expose their
         // already-loaded framework contracts; no arbitrary host-private assembly is admitted.

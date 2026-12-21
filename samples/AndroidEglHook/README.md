@@ -22,9 +22,9 @@ adb -d shell am start -n com.starray.modmanager.eglhook/.MainActivity
 adb -d logcat -d -s ModManagerEglSample
 ```
 
-Open **Mod List** to start or stop the Host, scan for installed Mods, and change their enabled state. The table shows each Mod's load state and version when loaded. Tap a Mod name to show its details. **Add Mod** opens Android's file picker. Choose a Mod entry DLL or a ZIP with its entry DLL, optional `mod.json`, and private dependencies. The sample imports packages into its private `files/mods` directory and keeps existing packages with the same name. Imports are limited to 128 MB and ZIP packages to 4096 entries.
+Use **Mod List** to refresh, search and toggle mods. Each row shows the load state and version. The plus button opens the Android picker for a DLL or ZIP with an entry DLL, optional `mod.json` and dependencies. Imports go to `files/mods` and preserve existing packages. The limits are 128 MB and 4096 ZIP entries.
 
-The sample saves the enabled selection and restarts a running Host when that selection changes. **Console → Log** shows timestamped lifecycle and error messages. **Console → Settings** shows the Mod directory and saves the UI scale, scrollbar width, and slider handle size. Tap the title arrow to collapse or expand the window, or drag the title bar to move it. [Manager panel](../../src/StArray.ModManager.Android.Manager/ModManagerPanel.cs) · [EGL drawing and hook](EglFrame.cs) · [Android setup](../../docs/en/ANDROID.md)
+[MainActivity](MainActivity.cs) selects `files/mod-manager/disabled.json` for disabled mods and `files/imgui/imgui.ini` for the layout. The initial selection falls back to existing preferences. Toggling a mod reloads a running host. **Console** shows logs and **Settings** saves display preferences. [Shared panel](../../src/StArray.ModManager.ImGui/ModManagerPanel.cs) · [EGL](EglFrame.cs) · [Android setup](../../docs/en/ANDROID.md)
 
 ## Manager module
 

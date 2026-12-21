@@ -5,7 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
     <PackageReference Include="ImGui4NET" Version="1.93.1" />
     <Compile Include="../Mobile/*.cs" Link="Mobile/%(Filename)%(Extension)" />
+    <Compile Include="../Mobile/FileHost/ModManagement.cs" Link="ModManagement.cs" />
   </ItemGroup>
 </Project>

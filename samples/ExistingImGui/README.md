@@ -2,25 +2,17 @@
 
 [简体中文](README.zh-CN.md)
 
-Add a project reference to [ExistingImGui.csproj](ExistingImGui.csproj), or copy [ModManagerImGuiPanel.cs](ModManagerImGuiPanel.cs) into a project that references ModManager and ImGui4NET. Use matching versions of ImGui4NET and its native libraries throughout the application.
-
-Start a `ModManagerHost` during application startup.
+Reference [ExistingImGui.csproj](ExistingImGui.csproj) and use matching ImGui4NET and native library versions. The sample embeds the Corehold panel, scans `mods`, loads mods, saves selections and reloads the host when a selection changes. The application owns the context, input, renderer and file picker.
 
 ```csharp
-using StArray.ModManager.Hosting;
 using StArray.ModManager.Samples.ExistingImGui;
 
-await using var host = ModManagerHost.CreateBuilder(appDirectory)
-    .AddModDirectory(Path.Combine(appDirectory, "Mods"))
-    .UseDiagnostics((message, error) => logger(message, error))
-    .Build();
-await host.StartAsync();
+// Attach once with the intended context current, before the first NewFrame.
+await using var panel = new ModManagerImGuiPanel(appDirectory,
+    Path.Combine(appDirectory, "state"), Path.Combine(appDirectory, "layout"));
+
+// Call between NewFrame and Render each frame. The picker returns null on cancellation.
+panel.Draw(PickModDll);
 ```
 
-Call `Draw` on the render thread between the host's `NewFrame` and `Render` calls with the intended ImGui context current.
-
-```csharp
-ModManagerImGuiPanel.Draw(host);
-```
-
-The panel displays the host state and loaded mods. The application owns the ImGui context, graphics backend, input, and any install or update controls. Coordinate access to the current context and stop drawing before calling `await host.StopAsync()` at shutdown. [Graphics integration](../../docs/en/GRAPHICS.md)
+The second directory holds `disabled.json` and `interface.json`. The third holds `imgui.ini`. The style and layout file apply to the entire context. Use the panel on the render thread and end the `await using` scope after the last Render, before destroying the context. Use `panel.Manager` to inspect state or call `SetEnabled`. The picker accepts standalone Mod DLLs. Place packages with dependencies in `mods` and refresh.

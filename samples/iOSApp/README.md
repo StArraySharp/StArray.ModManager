@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md)
 
+The sample uses `Documents/StArray.ModManager` for `disabled.json`, `interface.json` and `imgui.ini`. The main window follows the safe area and keyboard. ImGui saves the layout of secondary windows.
+
 Dear ImGui and Metal draw the launch screen. Sign and install the app, enable JIT for this process, then tap **Start after enabling JIT**. Creating `Documents/StArray.ModManager/mods` for the first time seeds Hello Mod. The panel shared with Android supports toggles, scanning, search, logs, interface preferences and settings exposed by mods. Tap search to open the system keyboard.
 
 **Add Mod** imports a single managed DLL through the document picker without overwriting existing files. Copy multi-file mods into the directory above with Files and tap **Scan**. Only load trusted mods.

@@ -21,10 +21,8 @@ public sealed class AndroidModManagerBridge : Java.Lang.Object
     {
         ArgumentNullException.ThrowIfNull(context);
         if (_host is not null) throw new InvalidOperationException("This bridge already owns a running Host.");
-        if (!AdoFaiModManagerBootstrap.IsEnabled)
-            return "Disabled";
         _coordinator = new SeamCooperativeCoordinator();
-        _host = AndroidHostServices.CreateBuilder(context, modDirectory ?? AdoFaiModManagerBootstrap.ModDirectory,
+        _host = AndroidHostServices.CreateBuilder(context, modDirectory,
             _coordinator).Build();
         _host.StartAsync().GetAwaiter().GetResult();
         return _host.State.ToString();

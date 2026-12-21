@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ImGui4NET;
+using StArray.ModManager.ImGui;
 using StArray.ModManager.Mobile;
 
 namespace StArray.ModManager.iOS;
@@ -25,7 +26,7 @@ public static class IosEntry
     private static ModManagement? _manager;
     private static ModManagerPanel? _panel;
 
-    // Called inside the native Metal frame. Null means success, 1 requests the picker.
+    // The first call prepares fonts before NewFrame. Subsequent calls draw inside the Metal frame.
     public static nint Draw(nint rootPointer, nint importPointer)
     {
         if (Interlocked.CompareExchange(ref _drawing, 1, 0) != 0)
@@ -50,7 +51,7 @@ public static class IosEntry
 
                 var root = Marshal.PtrToStringUTF8(rootPointer) ?? throw new ArgumentNullException(nameof(rootPointer));
                 SeedExample(root, AppContext.BaseDirectory);
-                var manager = new ModManagement(root);
+                var manager = new ModManagement(root, root, IosHookServices.Instance);
                 var panel = new ModManagerPanel(manager, 1, (int)(ImGuiWindowFlags.ImGuiWindowFlags_NoMove |
                     ImGuiWindowFlags.ImGuiWindowFlags_NoResize | ImGuiWindowFlags.ImGuiWindowFlags_NoCollapse));
                 panel.InitializeStyle();
@@ -58,6 +59,7 @@ public static class IosEntry
                 _renderThread = Thread.CurrentThread;
                 _panel = panel;
                 _manager = manager;
+                return 0;
             }
             Frames.Drain();
             if (Marshal.PtrToStringUTF8(importPointer) is {} path) _manager.Install(path);

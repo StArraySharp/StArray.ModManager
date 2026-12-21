@@ -229,6 +229,21 @@ public sealed unsafe class EglGraphicsHook : IDisposable, IQuiescentResource
         }
     }
 
+    /// <summary>Reject a live reconfiguration on the wrong EGL thread without disabling the hook.</summary>
+    public bool TrySuspendOnCurrentContext()
+    {
+        lock (_gate)
+        {
+            if (_surfaces.Count != 0)
+            {
+                var context = _currentContext();
+                if (_surfaces.Values.Any(surface => surface.Context != context)) return false;
+            }
+            _suspended = true;
+            return true;
+        }
+    }
+
     private uint OnDestroySurface(nint display, nint surface)
     {
         try

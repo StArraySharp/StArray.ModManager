@@ -10,7 +10,7 @@
 | [CliHost](CliHost/README.zh-CN.md) | 在 Windows、Linux 或 macOS 上运行无界面命令行宿主。 |
 | [CoreholdConfig](CoreholdConfig/README.zh-CN.md) | 配置 Windows x64 Corehold 入口和运行时路径。 |
 | [LinuxPreload](LinuxPreload/README.zh-CN.md) | 通过 `LD_PRELOAD` 和 `hostfxr` 在 Linux 进程中启动无界面宿主。 |
-| [ExistingImGui](ExistingImGui/README.zh-CN.md) | 在宿主已有的 ImGui 帧中绘制只读 Mod 面板。 |
+| [ExistingImGui](ExistingImGui/README.zh-CN.md) | 在宿主已有的 ImGui 帧中绘制共享管理面板，自行指定 Mod 状态和布局目录。 |
 | [AndroidApp](AndroidApp/README.zh-CN.md) | 在独立 Java Android 应用中使用预览版 CoreCLR AAR 启动和停止 ModManager。 |
 | [AndroidEglHook](AndroidEglHook/README.zh-CN.md) | 在 Android 应用的 EGL 画面上通过 ImGui 窗口触控管理 Mod。 |
 | [iOSApp](iOSApp/README.zh-CN.md) | 在 iOS ARM64 CoreCLR 宿主中通过 ImGui 和 Metal 面板触控管理 Mod，使用系统键盘搜索。 |

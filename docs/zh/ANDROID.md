@@ -28,7 +28,7 @@ await host.StartAsync();
 await host.StopAsync();
 ```
 
-默认使用 ADOFAI 共享目录 `ADOFAI/ModManager/mods` 作为 Mod 目录，`FilesDir/mod-data` 仍用于 Mod 私有数据。创建 `ADOFAI/enable_mod_manager` 后才会启动管理器。标记文件为空时只启用已有 Mod，若文件内容是 HTTP(S) 地址，启动时会下载 ZIP 或 DLL 并安装到该目录。应用可用 `modDirectory` 指定其他普通文件系统路径，或用 `.AddModDirectory(...)` 添加目录。通过 SAF 取得的 `content://` 应复制到应用控制的目录，或者交给自定义 Mod source。宿主服务可通过 `applicationServices` 传入，优先于惰性创建的 Seam `INativeHookFactory`。集成 Unity 时，传入 Unity 会话作为应用服务并显式共享后端程序集。[Unity 后端](UNITY.md)
+默认从 `FilesDir/mods` 加载 Mod，`FilesDir/mod-data` 用于 Mod 私有数据。游戏特有的启动标记由接入方检查。应用可用 `modDirectory` 指定其他普通文件系统路径，或用 `.AddModDirectory(...)` 添加目录。通过 SAF 取得的 `content://` 应复制到应用控制的目录，或者交给自定义 Mod source。宿主服务可通过 `applicationServices` 传入，优先于惰性创建的 Seam `INativeHookFactory`。集成 Unity 时，传入 Unity 会话作为应用服务并显式共享后端程序集。[Unity 后端](UNITY.md)
 
 ## Mod 使用 Android API 和可选 DEX
 
@@ -68,7 +68,7 @@ dependencies {
 }
 ```
 
-AAR 的 Manifest 声明了 `mono.MonoRuntimeProvider`。交由 Gradle 合并到应用 Manifest，由该 provider 初始化 CoreCLR。在进程级组件中持有一个 `com.starray.modmanager.AndroidModManager` 实例，在工作线程串行调用 `start(applicationContext, modDirectory)`、`getState()` 和 `stop()`。第二个参数传 `null` 时使用 `files/mods`。在设备上检查 logcat 中的 provider 初始化及托管程序集加载，确认启动返回 `Running`、停止返回 `Stopped`。
+AAR 的 Manifest 声明了 `mono.MonoRuntimeProvider`。交由 Gradle 合并到应用 Manifest，由该 provider 初始化 CoreCLR。在进程级组件中持有一个 `com.starray.modmanager.AndroidEglSmmBridge` 实例。调用 `configure(applicationContext, modDir, stateDir, imGuiDir, enableEgl)` 选择目录和 EGL 开关，调用 `getState()` 查询状态。切换或关闭已绘制的叠加层时应在帧外释放原 EGL 上下文的绘制资源，详见 [Java 接入和运行时切换](../../samples/AndroidApp/README.zh-CN.md)。
 
 将 Mod 的私有托管依赖放在入口 DLL 同一目录。Android CoreCLR 从 APK 程序集存储启动，Mod 加载器从当前 Mod 的目录解析其私有依赖。启动和停止时的托管错误由 Java 桥接以 `Error: …` 返回，异常记录在 `StArray.ModManager` 日志中。
 

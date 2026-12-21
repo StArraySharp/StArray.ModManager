@@ -68,7 +68,7 @@ dependencies {
 }
 ```
 
-The AAR manifest supplies the `mono.MonoRuntimeProvider` declaration. Let Gradle merge it into the app manifest so the provider initializes CoreCLR. Give a process-level component ownership of one `com.starray.modmanager.AndroidModManager` instance and serialize calls to `start(applicationContext, modDirectory)`, `getState()`, and `stop()` on a worker thread. A `null` directory selects `files/mods`. On the device, check logcat for provider initialization and managed assembly loading, then confirm that Start returns `Running` and Stop returns `Stopped`.
+The AAR manifest supplies the `mono.MonoRuntimeProvider` declaration. Let Gradle merge it into the app manifest so the provider initializes CoreCLR. Keep one `com.starray.modmanager.AndroidEglSmmBridge` per process. Call `configure(applicationContext, modDir, stateDir, imGuiDir, enableEgl)` to set paths and EGL mode, and `getState()` to check the host. Release active overlay resources between frames on the owning EGL threads before switching or stopping. See the [Java example and live configuration instructions](../../samples/AndroidApp/README.md).
 
 Place a Mod's private managed dependencies next to its entry DLL. The Android CoreCLR bootstrap uses its APK assembly store and the Mod loader resolves private dependencies from that Mod's directory. The Java bridge reports managed Start and Stop errors as `Error: …` and logs the exception under `StArray.ModManager`.
 

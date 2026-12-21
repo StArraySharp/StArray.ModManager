@@ -2,6 +2,7 @@
 #import <MetalKit/MetalKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "imgui.h"
+#include <string>
 #include "backends/imgui_impl_metal.h"
 
 static void Key(ImGuiKey key)
@@ -18,6 +19,7 @@ static void Key(ImGuiKey key)
 @property(nonatomic, copy) NSString *pendingFile;
 @property(nonatomic, copy) NSString *failure;
 @property(nonatomic) BOOL running;
+@property(nonatomic) BOOL prepareManager;
 @property(nonatomic) BOOL scrolling;
 @property(nonatomic) CFTimeInterval previous;
 @end
@@ -57,10 +59,12 @@ static void Key(ImGuiKey key)
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO &io = ImGui::GetIO();
-        io.IniFilename = nullptr;
+        [NSFileManager.defaultManager createDirectoryAtPath:self.root withIntermediateDirectories:YES attributes:nil error:nil];
+        static const std::string iniPath([self.root stringByAppendingPathComponent:@"imgui.ini"].fileSystemRepresentation);
+        io.IniFilename = iniPath.c_str();
         io.ConfigErrorRecoveryEnableAssert = false;
         // Merge the installed Chinese font when iOS exposes a readable font URL.
-        io.Fonts->AddFontDefault();
+        io.FontDefault = io.Fonts->AddFontDefault();
         CTFontRef font = CTFontCreateWithName(CFSTR("PingFangSC-Regular"), 16, nullptr);
         if (font) {
             NSURL *url = CFBridgingRelease(CTFontCopyAttribute(font, kCTFontURLAttribute));
@@ -172,7 +176,7 @@ static void Key(ImGuiKey key)
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.32f,.30f,.75f,1));
         if (ImGui::Button("Start after enabling JIT", {-1, 50})) {
             self.failure = InitializeManager();
-            self.running = !self.failure;
+            self.prepareManager = !self.failure;
         }
         ImGui::PopStyleColor();
     }
@@ -194,6 +198,14 @@ static void Key(ImGuiKey key)
     self.previous = now;
     io.DisplaySize = {(float)size.width, (float)size.height};
     io.DisplayFramebufferScale = {(float)(view.drawableSize.width / size.width), (float)(view.drawableSize.height / size.height)};
+    if (self.prepareManager) {
+        self.prepareManager = NO;
+        char *error = invokeManager(self.root.fileSystemRepresentation, nullptr);
+        if (error) {
+            self.failure = [NSString stringWithUTF8String:error];
+            freeReply(error);
+        } else self.running = YES;
+    }
     ImGui_ImplMetal_NewFrame(pass);
     ImGui::NewFrame();
     [self drawPanel];

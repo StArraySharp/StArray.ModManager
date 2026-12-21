@@ -15,7 +15,7 @@ public static class AndroidHostServices
     {
         var root = GetFilesDirectory(context);
         return CreateAppBuilder(context, root, patchCoordinator, applicationServices)
-            .AddModDirectory(modDirectory ?? AdoFaiModManagerBootstrap.ModDirectory);
+            .AddModDirectory(modDirectory ?? Path.Combine(root, "mods"));
     }
 
     /// <summary>Uses the supplied discovery source with the default Android services and storage.</summary>

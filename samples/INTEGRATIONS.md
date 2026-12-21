@@ -10,7 +10,7 @@
 | [CliHost](CliHost/README.md) | Run a headless command-line host on Windows, Linux, or macOS. |
 | [CoreholdConfig](CoreholdConfig/README.md) | Configure the Windows x64 Corehold entry point and runtime paths. |
 | [LinuxPreload](LinuxPreload/README.md) | Start a headless host in a Linux process through `LD_PRELOAD` and `hostfxr`. |
-| [ExistingImGui](ExistingImGui/README.md) | Draw a read-only mod panel in a host-owned ImGui frame. |
+| [ExistingImGui](ExistingImGui/README.md) | Embed the shared manager in a host-owned frame and choose state and layout directories. |
 | [AndroidApp](AndroidApp/README.md) | Start and stop ModManager from a standalone Java Android app using the preview CoreCLR AAR. |
 | [AndroidEglHook](AndroidEglHook/README.md) | Manage Mods in a touch-enabled ImGui window over an Android app's EGL frame. |
 | [iOSApp](iOSApp/README.md) | Run an iOS ARM64 CoreCLR host with a touch-operated ImGui and Metal panel and system keyboard search. |

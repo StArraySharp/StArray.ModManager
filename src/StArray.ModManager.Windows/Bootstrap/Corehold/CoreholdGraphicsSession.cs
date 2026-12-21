@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Silk.NET.DXGI;
+using ImGui4NET;
 using StArray.ModManager.Backend.Common.Graphics;
 using StArray.ModManager.Backend.Common.Hooks;
 using StArray.ModManager.Hosting;
@@ -26,13 +27,13 @@ internal sealed class CoreholdGraphicsSession : IDisposable
     private DirectXGraphicsHook? _directX;
     private bool _started, _disposed, _wglInstalled, _directXInstalled;
 
-    internal CoreholdGraphicsSession(CoreholdOptions options, ModManagerHost host,
+    internal CoreholdGraphicsSession(CoreholdOptions options, IImGuiModManager manager,
         INativeHookFactory hooks, Action<string, Exception?> diagnostic)
     {
         _options = options;
         _hooks = hooks;
         _diagnostic = diagnostic;
-        _frontend = new FrontendGate(host, options.PanelVisible);
+        _frontend = new FrontendGate(manager, options.PanelVisible, Path.Combine(options.DataDirectory, "imgui.ini"));
     }
 
     internal void Start()
@@ -132,23 +133,37 @@ internal sealed class CoreholdGraphicsSession : IDisposable
         private readonly object _gate = new();
         private readonly ConcurrentDictionary<GraphicsSurface, GraphicsFrame> _surfaces = new();
         private readonly ImGuiFrameSink _sink;
-        private ModManagerHost? _host;
+        private readonly ModManagerPanel _panel;
         private bool _paused, _disposed;
         private GraphicsApi? _frontendApi;
         private int _visible;
         private long _renderedFrames;
+        private GraphicsSurface? _inputSurface;
+        private nint _inputWindow;
+        private nint _originalWndProc;
+        private WndProc? _wndProc;
         [ThreadStatic] private static HashSet<FrontendGate>? _rendering;
+
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate nint WndProc(nint hwnd, uint message, nuint wParam, nint lParam);
 
         internal long RenderedFrames => Interlocked.Read(ref _renderedFrames);
         internal int ActiveSurfaceCount { get { lock (_gate) return _surfaces.Count; } }
 
-        internal FrontendGate(ModManagerHost host, bool visible)
+        private void DrawPanel()
         {
-            _host = host;
+            if (Volatile.Read(ref _visible) != 0) _panel.Draw();
+        }
+
+        internal FrontendGate(IImGuiModManager manager, bool visible, string iniFilePath)
+        {
+            _panel = new ModManagerPanel(manager, 1);
             _visible = visible ? 1 : 0;
             _sink = new ImGuiFrameSink(new ImGuiFrontendOptions
             {
-                Draw = Draw,
+                InitializeContext = _panel.InitializeStyle,
+                Draw = _ => DrawPanel(),
+                IniFilePath = iniFilePath,
                 GetGlProcAddress = (_, name) => WglGraphicsHook.GetProcAddress(name),
                 CreatePlatformBackend = CreatePlatformBackend
             });
@@ -181,6 +196,7 @@ internal sealed class CoreholdGraphicsSession : IDisposable
                 try
                 {
                     _sink.Render(frame);
+                    EnsureInputHook(frame);
                     Interlocked.Increment(ref _renderedFrames);
                 }
                 finally { rendering.Remove(this); }
@@ -199,6 +215,7 @@ internal sealed class CoreholdGraphicsSession : IDisposable
         private void ReleaseCore(GraphicsSurface surface)
         {
             if (!_surfaces.ContainsKey(surface)) return;
+            if (_inputSurface == surface) RemoveInputHook();
             _sink.Release(surface);
             _surfaces.TryRemove(surface, out _);
             Monitor.PulseAll(_gate);
@@ -212,8 +229,6 @@ internal sealed class CoreholdGraphicsSession : IDisposable
             {
                 if (_disposed) return;
                 _paused = true;
-                // Frontend shutdown must no longer keep a stopped Host or collectible Mods alive.
-                _host = null;
                 nint current = 0;
                 if (_surfaces.Keys.Any(s => s.Api == GraphicsApi.OpenGL)) current = wglGetCurrentContext();
                 foreach (var (surface, frame) in _surfaces.ToArray())
@@ -238,27 +253,54 @@ internal sealed class CoreholdGraphicsSession : IDisposable
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if (_surfaces.Count != 0)
                     throw new InvalidOperationException("Retire the previous Corehold frontend resources before resuming.");
-                _host = host;
                 _paused = false;
             }
         }
 
         internal void SetVisible(bool visible) => Volatile.Write(ref _visible, visible ? 1 : 0);
 
-        private void Draw(GraphicsFrame frame)
+        private void EnsureInputHook(in GraphicsFrame frame)
         {
-            var host = _host;
-            if (host is null || Volatile.Read(ref _visible) == 0) return;
-            Gui.Begin("StArray.ModManager");
-            try
+            if (frame.Surface.Api != GraphicsApi.Direct3D11 || _inputSurface == frame.Surface) return;
+            if (_inputSurface is not null) RemoveInputHook();
+            SwapChainDesc desc;
+            int result = ((IDXGISwapChain*)frame.Surface.Handle)->GetDesc(&desc);
+            if (result < 0 || desc.OutputWindow == 0) return;
+            _inputSurface = frame.Surface;
+            _inputWindow = desc.OutputWindow;
+            _wndProc = WindowProcedure;
+            _originalWndProc = SetWindowLongPtrW(_inputWindow, GwlWndProc,
+                Marshal.GetFunctionPointerForDelegate(_wndProc));
+            if (_originalWndProc == 0)
+                RemoveInputHook();
+        }
+
+        private nint WindowProcedure(nint hwnd, uint message, nuint wParam, nint lParam)
+        {
+            var surface = _inputSurface;
+            if (surface is { } current)
             {
-                Gui.TextUnformatted($"Host: {host.State} | Graphics: {frame.Surface.Api}");
-                var mods = host.Mods;
-                Gui.TextUnformatted($"Loaded Mods: {mods.Count}");
-                foreach (var mod in mods)
-                    Gui.TextUnformatted($"{mod.Name} ({mod.Id}) - {mod.Version}");
+                try
+                {
+                    // Feed ImGui, but never consume the game's window procedure result.
+                    // Returning 1 for every handled message breaks non-client messages such
+                    // as moving, minimizing, maximizing, and closing the window.
+                    _sink.SendInput(current,
+                        io => ImGuiPlatformBackends.HandleWin32Message(hwnd, message, wParam, lParam));
+                }
+                catch { }
             }
-            finally { Gui.End(); }
+            return CallWindowProcW(_originalWndProc, hwnd, message, wParam, lParam);
+        }
+
+        private void RemoveInputHook()
+        {
+            if (_inputWindow != 0 && _originalWndProc != 0)
+                SetWindowLongPtrW(_inputWindow, GwlWndProc, _originalWndProc);
+            _inputSurface = null;
+            _inputWindow = 0;
+            _originalWndProc = 0;
+            _wndProc = null;
         }
 
         private static IImGuiPlatformBackend? CreatePlatformBackend(GraphicsFrame frame)
@@ -285,12 +327,16 @@ internal sealed class CoreholdGraphicsSession : IDisposable
                 if (_surfaces.Count != 0)
                     throw new InvalidOperationException("Pause and retire all Corehold frontend surfaces before disposal.");
                 _sink.Dispose();
-                _host = null;
                 _disposed = true;
             }
         }
 
         [DllImport("opengl32.dll", ExactSpelling = true)] private static extern nint wglGetCurrentContext();
         [DllImport("user32.dll", ExactSpelling = true)] private static extern nint WindowFromDC(nint dc);
+        private const int GwlWndProc = -4;
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", ExactSpelling = true, SetLastError = true)]
+        private static extern nint SetWindowLongPtrW(nint window, int index, nint value);
+        [DllImport("user32.dll", EntryPoint = "CallWindowProcW", ExactSpelling = true)]
+        private static extern nint CallWindowProcW(nint previous, nint window, uint message, nuint wParam, nint lParam);
     }
 }

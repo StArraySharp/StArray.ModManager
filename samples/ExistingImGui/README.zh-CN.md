@@ -2,25 +2,17 @@
 
 [English](README.md)
 
-添加对 [ExistingImGui.csproj](ExistingImGui.csproj) 的项目引用，或将 [ModManagerImGuiPanel.cs](ModManagerImGuiPanel.cs) 复制到已引用 ModManager 和 ImGui4NET 的工程。整个应用应使用匹配版本的 ImGui4NET 和原生库。
-
-在应用启动时创建并启动 `ModManagerHost`。
+引用 [ExistingImGui.csproj](ExistingImGui.csproj)，确保整个应用使用匹配的 ImGui4NET 和原生库。示例使用和 Corehold 一样的管理面板，负责扫描 `mods`、加载 Mod、保存开关并在切换后重载。应用负责创建上下文、输入、图形后端和文件选择器。
 
 ```csharp
-using StArray.ModManager.Hosting;
 using StArray.ModManager.Samples.ExistingImGui;
 
-await using var host = ModManagerHost.CreateBuilder(appDirectory)
-    .AddModDirectory(Path.Combine(appDirectory, "Mods"))
-    .UseDiagnostics((message, error) => logger(message, error))
-    .Build();
-await host.StartAsync();
+// 选中目标上下文后，在第一次 NewFrame 之前创建一次。
+await using var panel = new ModManagerImGuiPanel(appDirectory,
+    Path.Combine(appDirectory, "state"), Path.Combine(appDirectory, "layout"));
+
+// 每帧在 NewFrame 和 Render 之间调用。取消选择时返回 null。
+panel.Draw(PickModDll);
 ```
 
-在渲染线程的 `NewFrame` 和 `Render` 之间调用 `Draw`，并将目标 ImGui 上下文设为当前上下文。
-
-```csharp
-ModManagerImGuiPanel.Draw(host);
-```
-
-面板显示 Host 状态和已加载的 Mod。ImGui 上下文、图形后端、输入和安装更新操作由应用管理。宿主须协调对当前上下文的访问，并在退出时先停止绘制，再调用 `await host.StopAsync()`。[图形接入](../../docs/zh/GRAPHICS.md)
+第二个目录保存 `disabled.json` 和 `interface.json`，第三个目录保存 `imgui.ini`。ImGui 的样式和布局文件作用于整个上下文。请在渲染线程上使用该实例，在最后一次 Render 后、销毁上下文前结束 `await using` 作用域。通过 `panel.Manager` 查询状态或调用 `SetEnabled`。导入支持带 Mod 入口的单个 DLL，带依赖的包请放到 `mods` 后刷新。

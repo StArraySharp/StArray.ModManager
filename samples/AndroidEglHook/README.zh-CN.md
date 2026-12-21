@@ -22,9 +22,9 @@ adb -d shell am start -n com.starray.modmanager.eglhook/.MainActivity
 adb -d logcat -d -s ModManagerEglSample
 ```
 
-在 **Mod List** 页可启动或停止宿主、扫描已安装的 Mod，以及修改启用状态。表格显示每个 Mod 的加载状态和已加载的版本。点按名称可查看详情。点击 **Add Mod** 打开 Android 文件选择器，选择 Mod 入口 DLL，或包含入口 DLL、可选的 `mod.json` 和私有依赖的 ZIP。示例将文件导入应用私有的 `files/mods`，并保留已有的同名包。导入上限为 128 MB，ZIP 最多包含 4096 个条目。
+在 **Mod 列表** 中刷新、搜索、开关 Mod，查看加载状态和版本。点击加号打开 Android 文件选择器，选择 Mod 入口 DLL，或包含入口 DLL、可选的 `mod.json` 和私有依赖的 ZIP。示例将文件导入应用私有的 `files/mods`，并保留已有的同名包。导入上限为 128 MB，ZIP 最多包含 4096 个条目。
 
-示例会保存 Mod 启用状态，状态变更时会重启正在运行的宿主。**Console → Log** 显示带时间的宿主生命周期和错误日志。**Console → Settings** 显示 Mod 目录，可调整并保存界面缩放、滚动条宽度和滑块手柄尺寸。点标题栏左侧箭头可折叠或展开窗口，拖动标题栏可移动窗口。[管理面板](../../src/StArray.ModManager.Android.Manager/ModManagerPanel.cs) · [EGL 绘制与 Hook](EglFrame.cs) · [Android 环境配置](../../docs/zh/ANDROID.md)
+[MainActivity](MainActivity.cs) 指定 `files/mod-manager/disabled.json` 保存禁用列表，`files/imgui/imgui.ini` 保存布局。首次读取时沿用已有偏好中的开关记录。修改开关会重载正在运行的宿主。**控制台** 显示日志，**设置** 可保存显示偏好。[共享面板](../../src/StArray.ModManager.ImGui/ModManagerPanel.cs) · [EGL 绘制与 Hook](EglFrame.cs) · [Android 环境配置](../../docs/zh/ANDROID.md)
 
 ## 管理器模块
 

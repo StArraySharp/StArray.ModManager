@@ -11,8 +11,12 @@ internal sealed class CoreholdSession(CoreholdOptions options) : ICoreholdSessio
     private CoreholdLog? _log;
     private CoreholdNativeLibraries? _native;
     private CoreholdGraphicsSession? _graphics;
+    private CoreholdImGuiManager? _uiManager;
     private INativeHookFactory? _hooks;
     private UnityBackendSession? _unity;
+    // Corehold's managed entry has no native ConfigurePatching bridge. Keep one
+    // process-lifetime coordinator so graphics hooks can install from the entry.
+    private readonly SeamCooperativeCoordinator _patchCoordinator = new();
     private readonly object _hooksGate = new();
     public ModManagerHost? Host => Volatile.Read(ref _host);
 
@@ -20,11 +24,13 @@ internal sealed class CoreholdSession(CoreholdOptions options) : ICoreholdSessio
     {
         _log ??= new CoreholdLog(options.LogPath);
         _native ??= new CoreholdNativeLibraries(options, Diagnostic);
+        _uiManager ??= new CoreholdImGuiManager(options, Diagnostic);
         StartHost();
+        _uiManager.Attach(_host!);
         if (options.Graphics != CoreholdGraphicsApi.None)
         {
             // Publish ownership before installing any hooks so rollback can retire partial setup.
-            _graphics = new CoreholdGraphicsSession(options, _host!, Hooks, Diagnostic);
+            _graphics = new CoreholdGraphicsSession(options, _uiManager, Hooks, Diagnostic);
             _graphics.Start();
         }
         Diagnostic($"Started Host with {_host!.Mods.Count} Mod(s); graphics={options.Graphics}.", null);
@@ -32,7 +38,7 @@ internal sealed class CoreholdSession(CoreholdOptions options) : ICoreholdSessio
 
     private INativeHookFactory Hooks
     {
-        get { lock (_hooksGate) return _hooks ??= new SeamNativeHookFactory(); }
+        get { lock (_hooksGate) return _hooks ??= new SeamNativeHookFactory(_patchCoordinator); }
     }
     private void Diagnostic(string message, Exception? error) => _log?.Write(message, error);
 
@@ -48,7 +54,10 @@ internal sealed class CoreholdSession(CoreholdOptions options) : ICoreholdSessio
             .ShareAssembly(typeof(CoreholdEntry).Assembly);
         if (_unity is not null) builder.ShareAssembly(typeof(UnityBackendSession).Assembly);
         if (options.InstallDirectory is not null) builder.UseModInstallDirectory(options.InstallDirectory);
-        foreach (var path in options.ModDirectories) builder.AddModDirectory(path);
+        if (_uiManager is not null)
+            builder.AddModSource(_uiManager.CreateSource());
+        else
+            foreach (var path in options.ModDirectories) builder.AddModDirectory(path);
         // Explicitly share the selected frontend contracts to avoid a second native ImGui identity
         // when graphics Mods bring adjacent dependency copies into their private ALC.
         if (options.Graphics != CoreholdGraphicsApi.None)
@@ -83,12 +92,14 @@ internal sealed class CoreholdSession(CoreholdOptions options) : ICoreholdSessio
     {
         _log ??= new CoreholdLog(options.LogPath);
         _native ??= new CoreholdNativeLibraries(options, Diagnostic);
+        _uiManager ??= new CoreholdImGuiManager(options, Diagnostic);
         StartHost(); // Host instances cannot be restarted after StopAsync.
+        _uiManager.Attach(_host!);
         if (options.Graphics != CoreholdGraphicsApi.None)
         {
             if (_graphics is null)
             {
-                _graphics = new CoreholdGraphicsSession(options, _host!, Hooks, Diagnostic);
+                _graphics = new CoreholdGraphicsSession(options, _uiManager, Hooks, Diagnostic);
                 _graphics.Start();
             }
             else _graphics.Resume(_host!);

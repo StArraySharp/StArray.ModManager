@@ -25,7 +25,11 @@ public static unsafe class CoreholdEntry
             SeamPatching.Configure(new UnmanagedSeamPatchCoordinator(enterPatch, leavePatch, state));
             return (int)CoreholdResult.Success;
         }
-        catch (Exception error) { return Controller.Reject(CoreholdResult.InvalidArguments, error.ToString()); }
+        catch (Exception error)
+        {
+            PersistEntryFailure(error);
+            return Controller.Reject(CoreholdResult.InvalidArguments, error.ToString());
+        }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -37,9 +41,16 @@ public static unsafe class CoreholdEntry
                 return Controller.Reject(CoreholdResult.UnsupportedPlatform, "This Corehold integration requires a Windows x64 process.");
             var arguments = CopyArguments(argc, argv);
             var options = CoreholdOptions.Parse(arguments, ResolveBaseDirectory());
-            return Controller.Start(options);
+            var result = Controller.Start(options);
+            if (result != (int)CoreholdResult.Success && Controller.LastError.Length != 0)
+                PersistEntryFailure(new InvalidOperationException(Controller.LastError));
+            return result;
         }
-        catch (Exception error) { return Controller.Reject(CoreholdResult.InvalidArguments, error.ToString()); }
+        catch (Exception error)
+        {
+            PersistEntryFailure(error);
+            return Controller.Reject(CoreholdResult.InvalidArguments, error.ToString());
+        }
     }
 
     /// <summary>Stops Mods and releases frontend resources; retains CoreCLR and native dispatch infrastructure.</summary>
@@ -54,8 +65,14 @@ public static unsafe class CoreholdEntry
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     public static int Resume()
     {
-        try { return Controller.Resume(); }
-        catch (Exception error) { return Controller.Reject(CoreholdResult.StartupFailed, error.ToString()); }
+        try
+        {
+            var result = Controller.Resume();
+            if (result != (int)CoreholdResult.Success && Controller.LastError.Length != 0)
+                PersistEntryFailure(new InvalidOperationException(Controller.LastError));
+            return result;
+        }
+        catch (Exception error) { PersistEntryFailure(error); return Controller.Reject(CoreholdResult.StartupFailed, error.ToString()); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -86,6 +103,19 @@ public static unsafe class CoreholdEntry
         if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
         var location = typeof(CoreholdEntry).Assembly.Location;
         return string.IsNullOrEmpty(location) ? AppContext.BaseDirectory : Path.GetDirectoryName(location)!;
+    }
+
+    private static void PersistEntryFailure(Exception error)
+    {
+        try
+        {
+            var root = ResolveBaseDirectory();
+            var log = Path.Combine(root, "..", "logs", "modmanager.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+            File.AppendAllText(log,
+                $"[{DateTimeOffset.UtcNow:O}] Corehold Entry failed{Environment.NewLine}{error}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     internal static string[] CopyArguments(int argc, nint argv)

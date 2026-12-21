@@ -24,6 +24,17 @@ Install `app/build/outputs/apk/debug/app-debug.apk` on an `arm64-v8a` device or 
 
 1. Copy the AAR into the app module's `libs/` directory and declare a local file dependency in Gradle. Use `minSdk 26` or later and include `arm64-v8a` in the app's supported ABIs. Use `packaging.jniLibs.useLegacyPackaging = true` to extract the native libraries at install time, as the sample does.
 2. Inspect the merged manifest for the AAR's `mono.MonoRuntimeProvider`. The provider starts CoreCLR before the Activity. Let the AAR supply this declaration and initialize the runtime.
-3. Create one `com.starray.modmanager.AndroidModManager` for the process. Serialize `start(applicationContext, null)`, `getState()` and `stop()` on a worker thread. A `null` Mod directory uses `files/mods`. Render status changes on the main thread. [Background bridge](app/src/main/java/com/starray/modmanager/sample/ModManager.java) · [Activity](app/src/main/java/com/starray/modmanager/sample/MainActivity.java)
+3. Keep one bridge per process and serialize lifecycle calls on a worker. This sample has no EGL surface and starts headless. [Background bridge](app/src/main/java/com/starray/modmanager/sample/ModManager.java) · [Activity](app/src/main/java/com/starray/modmanager/sample/MainActivity.java)
+
+```java
+var sdk = new com.starray.modmanager.AndroidEglSmmBridge();
+String result = sdk.configure(applicationContext, "mods", "mod-manager", "imgui", false);
+```
+
+The three directories hold trusted Mod packages, `disabled.json` and `imgui.ini`, respectively. Absolute paths are accepted. Relative paths resolve under `getFilesDir()` and `null` selects the defaults shown above. No game-specific marker is required. The legacy `start(context, modDirectory)` enables EGL.
+
+Call `configure` again to change paths. Changing Mod or state directories stops and rebuilds the host. Configure again if startup fails. Changing only the layout directory or calling `setEglEnabled(boolean)` preserves loaded mods. Headless mode skips layout directory creation. Use `getState()` to check for `Running` or `RunningEgl` and `stop()` to release resources. After an EGL error check whether the host is still running.
+
+After rendering, change or detach the overlay between frames with the original EGL context current. For multiple contexts, pause frame submission and call `releaseCurrentContext()` on each owning render thread first. Avoid lifecycle calls from Mod callbacks.
 
 Java bridge startup and shutdown failures return a string with the `Error: ` prefix and log the managed exception under `StArray.ModManager`. The sample displays the failure in the Activity. On the ARM64 JEF-AN00 running Android API 31, the Debug APK loaded and unloaded `HelloMod` across Start and Stop. [Android integration](../../docs/en/ANDROID.md)

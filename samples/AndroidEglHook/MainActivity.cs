@@ -19,6 +19,7 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
     private readonly TaskCompletionSource _destroyed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TextView _status = null!;
     private IAndroidManager? _manager;
+    private AndroidManagerPaths _paths = null!;
     private TaskCompletionSource<Uri?>? _filePicker;
     private EglFrame? _frame;
     private ImGuiSurfaceView? _surface;
@@ -46,7 +47,13 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
         {
             if (IsDestroyed) return;
 
-            await using var manager = ManagerModule.Create(ApplicationContext!, PickModAsync, new ViewServices(modControls));
+            var files = FilesDir!.AbsolutePath!;
+            _paths = new(Path.Combine(files, "mods"), Path.Combine(files, "mod-manager"), Path.Combine(files, "imgui"))
+                { UseLegacySelection = true };
+            Directory.CreateDirectory(_paths.ModDirectory);
+            Directory.CreateDirectory(_paths.StateDirectory);
+            Directory.CreateDirectory(_paths.ImGuiDirectory);
+            await using var manager = ManagerModule.Create(ApplicationContext!, PickModAsync, new ViewServices(modControls, _paths));
             _manager = manager;
             manager.Initialize();
             _status.Text = "Waiting for EGL surface…";
@@ -66,9 +73,10 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
         finally { ActivityOwner.Release(); }
     }
 
-    private sealed class ViewServices(LinearLayout modControls) : IServiceProvider
+    private sealed class ViewServices(LinearLayout modControls, AndroidManagerPaths paths) : IServiceProvider
     {
-        public object? GetService(Type serviceType) => serviceType == typeof(LinearLayout) ? modControls : null;
+        public object? GetService(Type serviceType) => serviceType == typeof(AndroidManagerPaths) ? paths :
+            serviceType == typeof(LinearLayout) ? modControls : null;
     }
 
     private Task<Uri?> PickModAsync()
@@ -119,7 +127,7 @@ public sealed class MainActivity : Activity, ISurfaceHolderCallback, Choreograph
         try
         {
             float density = Resources?.DisplayMetrics?.Density ?? 1;
-            _frame = new EglFrame(holder.Surface!, width, height, density, manager);
+            _frame = new EglFrame(holder.Surface!, width, height, density, manager, _paths.ImGuiDirectory);
             DrawFrame();
             Choreographer.Instance!.PostFrameCallback(this);
             _status.Visibility = ViewStates.Gone;

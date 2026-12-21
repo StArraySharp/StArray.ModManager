@@ -6,6 +6,7 @@
   <ItemGroup Condition="'$(BuildAndroidMod)' != 'true'">
     <Compile Remove="Platform.Android.cs" />
     <ProjectReference Include="../../src/StArray.ModManager/StArray.ModManager.csproj" />
+    <ProjectReference Include="../../src/StArray.ModManager.ImGui/StArray.ModManager.ImGui.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(BuildAndroidMod)' == 'true'">
     <Compile Remove="Platform.Desktop.cs" />
