@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <UseMonoRuntime>false</UseMonoRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)input/classes.dex" LogicalName="WindowInput.dex" />
+  </ItemGroup>
+  <Target Name="BuildWindowInput" BeforeTargets="PrepareResources" DependsOnTargets="_ResolveSdks"
+          Inputs="WindowInput.java;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)input/classes.dex">
+    <PropertyGroup>
+      <InputDir>$(IntermediateOutputPath)input</InputDir>
+      <InputApi>$(AndroidSdkDirectory)/platforms/android-$(TargetPlatformVersion)/android.jar</InputApi>
+    </PropertyGroup>
+    <MakeDir Directories="$(InputDir)/classes" />
+    <Exec Command="&quot;$(JavaSdkDirectory)/bin/javac&quot; --release 8 -classpath &quot;$(InputApi)&quot; -d &quot;$(InputDir)/classes&quot; WindowInput.java" />
+    <Exec Command="&quot;$(JavaSdkDirectory)/bin/jar&quot; cf &quot;$(InputDir)/input.jar&quot; -C &quot;$(InputDir)/classes&quot; ." />
+    <Exec Command="&quot;$(JavaSdkDirectory)/bin/java&quot; -cp &quot;$(AndroidSdkDirectory)/build-tools/$(AndroidSdkBuildToolsVersion)/lib/d8.jar&quot; com.android.tools.r8.D8 --min-api 26 --lib &quot;$(InputApi)&quot; --output &quot;$(InputDir)&quot; &quot;$(InputDir)/input.jar&quot;" />
+  </Target>
+</Project>

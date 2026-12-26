@@ -8,6 +8,7 @@ using StArray.ModManager.Android.Rendering;
 using StArray.ModManager.Android.Manager;
 using StArray.ModManager.Platforms.Posix;
 using StArray.ModManager.Backend.Common.Hooks;
+using StArray.ModManager.Backend.Common.Graphics;
 using StArray.ModManager.ImGui;
 using SeamCore;
 using Gui = ImGui4NET.ImGui;
@@ -25,6 +26,9 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
     private ImGuiFrameSink? _sink;
     private SeamCooperativeCoordinator? _coordinator;
     private INativeHookFactory? _hooks;
+    private InputTarget? _inputTarget;
+    private string? _searchRequest;
+    private string? _searchResult;
     private string _idle = "NotStarted";
 
     [Export("start")]
@@ -73,7 +77,8 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
         if (!enabled) { Detach(); return; }
         if (_egl is not null) return;
         Directory.CreateDirectory(_paths.ImGuiDirectory);
-        var panel = _manager.CreatePanel(1);
+        var panel = (ModManagerPanel)_manager.CreatePanel(1);
+        panel.RequestSearchEditor = text => Interlocked.Exchange(ref _searchRequest, text);
         try
         {
             _sink = new ImGuiFrameSink(new ImGuiFrontendOptions
@@ -81,8 +86,11 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
                 IniFilePath = Path.Combine(_paths.ImGuiDirectory, "imgui.ini"),
                 InitializeContext = panel.InitializeStyle,
                 GetGlProcAddress = (_, name) => GetGlProcAddress(name),
-                Draw = _ =>
+                Draw = frame =>
                 {
+                    if (Interlocked.Exchange(ref _searchResult, null) is { } text)
+                        panel.SetSearchText(text);
+                    Volatile.Write(ref _inputTarget, new InputTarget(frame.Surface, frame.Width, frame.Height));
                     Gui.SetNextWindowPos(new ImVec2 { x = 20, y = 20 }, (int)ImGuiCond.ImGuiCond_FirstUseEver, default);
                     panel.Draw();
                 }
@@ -96,12 +104,44 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
     [Export("releaseCurrentContext")]
     public string ReleaseCurrentContext() => Execute(() => _egl?.ReleaseCurrentContext());
 
+    [Export("takeSearchKeyboardRequest")]
+    public string? TakeSearchKeyboardRequest() => Interlocked.Exchange(ref _searchRequest, null);
+
+    [Export("submitSearchText")]
+    public void SubmitSearchText(string text)
+    {
+        lock (_gate)
+            if (_egl is not null) Interlocked.Exchange(ref _searchResult, text);
+    }
+
+    /// <summary>Forward one Unity/Android pointer event. Actions are 0=down, 1=move, 2=up, 3=cancel.</summary>
+    [Export("sendTouch")]
+    public unsafe bool SendTouch(float x, float y, int sourceWidth, int sourceHeight, int action)
+    {
+        if (!float.IsFinite(x) || !float.IsFinite(y) || sourceWidth <= 0 || sourceHeight <= 0 || action is < 0 or > 3)
+            return false;
+        lock (_gate)
+        {
+            var target = Volatile.Read(ref _inputTarget);
+            if (_sink is not { } sink || target is null || target.Width <= 0 || target.Height <= 0) return false;
+            return sink.SendInput(target.Surface, io =>
+            {
+                ImGuiIO.AddMouseSourceEvent(io, ImGuiMouseSource.ImGuiMouseSource_TouchScreen);
+                ImGuiIO.AddMousePosEvent(io, x * target.Width / sourceWidth, y * target.Height / sourceHeight);
+                if (action is 0 or 2 or 3) ImGuiIO.AddMouseButtonEvent(io, 0, action == 0 ? (byte)1 : (byte)0);
+            });
+        }
+    }
+
     private void Detach()
     {
         if (_egl is not null && !_egl.TrySuspendOnCurrentContext())
             throw new InvalidOperationException("Release EGL surfaces on their owning render threads before changing the overlay.");
         _egl?.Dispose();
         _egl = null;
+        Volatile.Write(ref _inputTarget, null);
+        Interlocked.Exchange(ref _searchRequest, null);
+        Interlocked.Exchange(ref _searchResult, null);
         _sink?.Dispose();
         _sink = null;
     }
@@ -153,4 +193,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
     {
         public object? GetService(Type serviceType) => serviceType == typeof(INativeHookFactory) ? hooks : null;
     }
+
+    private sealed record InputTarget(GraphicsSurface Surface, int Width, int Height);
 }

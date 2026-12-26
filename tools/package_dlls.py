@@ -24,6 +24,7 @@ LIBRARIES = (
     ("core", "external/Seam", "net10.0", "Seam"),
     ("android", "src/StArray.ModManager.Android", "net11.0-android/android-arm64", "StArray.ModManager.Android"),
     ("android", "src/StArray.ModManager.Android.Manager", "net11.0-android", "StArray.ModManager.Android.Manager"),
+    ("mods", "src/StArray.ModManager.Input.Android", "net11.0-android", "StArray.ModManager.Input.Android"),
     ("linux", "src/StArray.ModManager.Linux", "net10.0", "StArray.ModManager.Linux"),
     ("windows", "src/StArray.ModManager.Windows", "net10.0", "StArray.ModManager.Windows"),
     ("windows", COREHOLD, "net10.0", "StArray.ModManager.Windows.Corehold"),
@@ -36,6 +37,7 @@ def build_libraries():
     # the archive, and the manager build resolves its Android project reference.
     for project, arguments in (
         ("src/StArray.ModManager.Android.Manager", []),
+        ("src/StArray.ModManager.Input.Android", []),
         (ANDROID_PROJECT, ["-r", "android-arm64"]),
         (COREHOLD, []),
         ("src/StArray.ModManager.Linux", []),

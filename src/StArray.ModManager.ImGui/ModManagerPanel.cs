@@ -24,6 +24,18 @@ public partial class ModManagerPanel(IImGuiModManager manager, float density, in
     private string? _settingsModId;
     private bool _openSettings;
     private readonly byte[] _searchBuffer = new byte[256];
+
+    /// <summary>Optional host editor. Set and invoke on the panel's render thread.</summary>
+    public Action<string>? RequestSearchEditor { get; set; }
+
+    public void SetSearchText(string text)
+    {
+        Array.Clear(_searchBuffer);
+        var end = text.IndexOf('\0');
+        Encoding.UTF8.GetEncoder().Convert(end < 0 ? text.AsSpan() : text.AsSpan(0, end),
+            _searchBuffer.AsSpan(0, _searchBuffer.Length - 1), true, out _, out var count, out _);
+        _search = Encoding.UTF8.GetString(_searchBuffer, 0, count).Trim();
+    }
     private string _search = "";
     private bool _chinese;
 
@@ -164,16 +176,11 @@ public partial class ModManagerPanel(IImGuiModManager manager, float density, in
 
     private void DrawRows(IReadOnlyList<ModCandidate> packages)
     {
-        var loaded = manager.Loaded.Where(mod => mod.AssemblyPath is not null)
-            .ToDictionary(mod => Path.GetFullPath(mod.AssemblyPath!), StringComparer.OrdinalIgnoreCase);
-        var loadedDirectories = manager.Loaded.ToDictionary(
-            mod => Path.GetFullPath(mod.Directory), StringComparer.OrdinalIgnoreCase);
+        var index = new LoadedModIndex(manager.Loaded);
         var any = false;
         foreach (var package in packages)
         {
-            loaded.TryGetValue(Path.GetFullPath(package.AssemblyPath), out var mod);
-            if (mod is null)
-                loadedDirectories.TryGetValue(Path.GetFullPath(Path.GetDirectoryName(package.AssemblyPath)!), out mod);
+            var mod = index.Find(package.AssemblyPath);
             if (!MatchesSearch(package, mod)) continue;
             if (any)
             {
@@ -199,9 +206,13 @@ public partial class ModManagerPanel(IImGuiModManager manager, float density, in
         var reserved = (start ? 3 : 2) * (Gui.GetFrameHeight() + Gui.GetStyle()->ItemSpacing.x);
         var inline = Gui.GetContentRegionAvail().x - reserved >= 80 * Unit;
         Gui.SetNextItemWidth(inline ? -reserved : -1);
+        var externalEditor = RequestSearchEditor;
         fixed (byte* buffer = _searchBuffer)
-            if (Gui.InputTextWithHint("##mod-search", IconSearch + "  " + L("Search Mods...", "搜索 Mod..."), (sbyte*)buffer, (nuint)_searchBuffer.Length) != 0)
+            if (Gui.InputTextWithHint("##mod-search", IconSearch + "  " + L("Search Mods...", "搜索 Mod..."), (sbyte*)buffer, (nuint)_searchBuffer.Length,
+                externalEditor is null ? 0 : (int)ImGuiInputTextFlags.ImGuiInputTextFlags_ReadOnly) != 0)
                 _search = Encoding.UTF8.GetString(_searchBuffer.AsSpan(0, Array.IndexOf(_searchBuffer, (byte)0))).Trim();
+        if (externalEditor is not null && Gui.IsItemClicked() != 0)
+            externalEditor(Encoding.UTF8.GetString(_searchBuffer, 0, Array.IndexOf(_searchBuffer, (byte)0)));
         if (inline) Gui.SameLine();
         DrawModActions(start);
         Gui.PopStyleVar();

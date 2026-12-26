@@ -37,4 +37,6 @@ String result = sdk.configure(applicationContext, "mods", "mod-manager", "imgui"
 
 绘制过叠加层后，请在帧外、原 EGL 上下文仍为当前上下文时切换或关闭。多个上下文时，先暂停提交帧，在各自的渲染线程调用 `releaseCurrentContext()`，再切换或停止。不要从 Mod 回调调用生命周期方法。
 
+启用 EGL 只负责绘制，不会自动截获 Unity 的触摸。由 Unity 输入层把单指事件转发给 `sendTouch(x, y, Screen.width, Screen.height, action)`，坐标原点在左上角，`action` 为按下 `0`、移动 `1`、抬起 `2`、取消 `3`。Unity Android C# 可通过 Java 桥接对象调用 `Call<bool>("sendTouch", ...)`。转发完整的按下、移动和抬起序列；返回 `false` 表示 EGL 帧尚未建立或界面已关闭。
+
 启动或停止失败时，Java 桥接返回带 `Error: ` 前缀的字符串，并将托管异常记录到 `StArray.ModManager` 日志。示例在 Activity 中显示失败信息。在 Android API 31 的 ARM64 真机 JEF-AN00 上，Debug APK 已通过 Start 和 Stop 加载及卸载 `HelloMod`。[Android 接入](../../docs/zh/ANDROID.md)

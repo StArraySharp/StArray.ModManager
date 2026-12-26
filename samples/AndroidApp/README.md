@@ -37,4 +37,6 @@ Call `configure` again to change paths. Changing Mod or state directories stops 
 
 After rendering, change or detach the overlay between frames with the original EGL context current. For multiple contexts, pause frame submission and call `releaseCurrentContext()` on each owning render thread first. Avoid lifecycle calls from Mod callbacks.
 
+Enabling EGL only draws the overlay; it does not capture Unity touch input. Forward single pointer events from Unity's input layer with `sendTouch(x, y, Screen.width, Screen.height, action)`. Coordinates start at the top left. Use action `0` for down, `1` for move, `2` for up and `3` for cancel. Unity Android C# can call `Call<bool>("sendTouch", ...)` on the Java bridge. Forward the complete down, move and up sequence. `false` means no EGL frame is ready or the overlay is detached.
+
 Java bridge startup and shutdown failures return a string with the `Error: ` prefix and log the managed exception under `StArray.ModManager`. The sample displays the failure in the Activity. On the ARM64 JEF-AN00 running Android API 31, the Debug APK loaded and unloaded `HelloMod` across Start and Stop. [Android integration](../../docs/en/ANDROID.md)

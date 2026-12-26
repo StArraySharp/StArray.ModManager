@@ -13,6 +13,7 @@
     <Project Path="src/StArray.ModManager.Linux/StArray.ModManager.Linux.csproj" />
     <Project Path="src/StArray.ModManager.Android/StArray.ModManager.Android.csproj" />
     <Project Path="src/StArray.ModManager.Android.Manager/StArray.ModManager.Android.Manager.csproj" />
+    <Project Path="src/StArray.ModManager.Input.Android/StArray.ModManager.Input.Android.csproj" />
     <Project Path="src/StArray.ModManager.iOS/StArray.ModManager.iOS.csproj" />
   </Folder>
   <Folder Name="/samples/">

@@ -73,6 +73,8 @@ public sealed class DirectoryModSource : IModSource
             if (!pe.HasMetadata) return null;
             var reader = pe.GetMetadataReader();
             if (!reader.IsAssembly) return null;
+            // Platform metadata can follow the entry point in the attribute table.
+            string? entry = null;
             foreach (var handle in reader.GetAssemblyDefinition().GetCustomAttributes())
             {
                 var attribute = reader.GetCustomAttribute(handle);
@@ -94,12 +96,21 @@ public sealed class DirectoryModSource : IModSource
                     name = reader.GetString(definition.Name); ns = reader.GetString(definition.Namespace);
                 }
                 else continue;
+                if (name == "AssemblyMetadataAttribute" && ns == "System.Reflection")
+                {
+                    var metadata = reader.GetBlobReader(attribute.Value);
+                    if (metadata.ReadUInt16() == 1 && metadata.ReadSerializedString() == "StArray.ModManager.Platform" &&
+                        metadata.ReadSerializedString() == "android" && !OperatingSystem.IsAndroid())
+                        return null;
+                    continue;
+                }
                 if (name != "ModEntryPointAttribute" || ns != "StArray.ModManager.Runtime") continue;
                 var blob = reader.GetBlobReader(attribute.Value);
                 if (blob.ReadUInt16() != 1) return null;
                 // A serialized System.Type is assembly-qualified; entry types are not generic.
-                return blob.ReadSerializedString()?.Split(',')[0].Trim();
+                entry = blob.ReadSerializedString()?.Split(',')[0].Trim();
             }
+            return entry;
         }
         catch (BadImageFormatException) { /* Native DLLs are not Mod entries. */ }
         return null;

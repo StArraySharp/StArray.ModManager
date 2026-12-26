@@ -68,7 +68,7 @@ dependencies {
 }
 ```
 
-AAR 的 Manifest 声明了 `mono.MonoRuntimeProvider`。交由 Gradle 合并到应用 Manifest，由该 provider 初始化 CoreCLR。在进程级组件中持有一个 `com.starray.modmanager.AndroidEglSmmBridge` 实例。调用 `configure(applicationContext, modDir, stateDir, imGuiDir, enableEgl)` 选择目录和 EGL 开关，调用 `getState()` 查询状态。切换或关闭已绘制的叠加层时应在帧外释放原 EGL 上下文的绘制资源，详见 [Java 接入和运行时切换](../../samples/AndroidApp/README.zh-CN.md)。
+AAR 的 Manifest 声明了 `mono.MonoRuntimeProvider`。交由 Gradle 合并到应用 Manifest，由该 provider 初始化 CoreCLR。在进程级组件中持有一个 `com.starray.modmanager.AndroidEglSmmBridge` 实例。调用 `configure(applicationContext, modDir, stateDir, imGuiDir, enableEgl)` 选择目录和 EGL 开关，调用 `getState()` 查询状态。EGL 不会自动接收 Unity 触摸；接入方须将指针事件传给 `sendTouch(x, y, width, height, action)`。切换或关闭已绘制的叠加层时应在帧外释放原 EGL 上下文的绘制资源，详见 [Java 接入和运行时切换](../../samples/AndroidApp/README.zh-CN.md)。
 
 将 Mod 的私有托管依赖放在入口 DLL 同一目录。Android CoreCLR 从 APK 程序集存储启动，Mod 加载器从当前 Mod 的目录解析其私有依赖。启动和停止时的托管错误由 Java 桥接以 `Error: …` 返回，异常记录在 `StArray.ModManager` 日志中。
 
