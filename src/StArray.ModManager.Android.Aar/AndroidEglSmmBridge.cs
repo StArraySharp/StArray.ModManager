@@ -20,6 +20,107 @@ namespace StArray.ModManager.Android.Aar;
 public sealed class AndroidEglSmmBridge : Java.Lang.Object
 {
     private readonly object _gate = new();
+    private Session? _session;
+
+    [Export("start")]
+    public string Start(Context context, string? modDirectory) => Configure(context, modDirectory, null, null, true);
+
+    [Export("startWithManager")]
+    public string StartWithManager(Context context, string modDirectory, string managerDirectory)
+        => StartCore(context, modDirectory, null, null, true, managerDirectory);
+
+    [Export("configure")]
+    public string Configure(Context context, string? modDirectory, string? stateDirectory, string? imGuiDirectory,
+        bool enableEgl) => StartCore(context, modDirectory, stateDirectory, imGuiDirectory, enableEgl, null);
+
+    private string StartCore(Context context, string? mods, string? state, string? imgui, bool egl, string? directory)
+    {
+        lock (_gate)
+        {
+            try
+            {
+                if (directory != null) directory = Path.GetFullPath(directory);
+                if (_session != null && _session.Directory != directory)
+                    throw new InvalidOperationException("Restart the game before switching manager versions.");
+                _session ??= new Session(context, directory);
+                Log.Info("StArray.ModManager", "Manager source: " + (directory ?? "APK"));
+                return _session.Configure(context, mods, state, imgui, egl);
+            }
+            catch (Exception error)
+            {
+                Log.Error("StArray.ModManager", error.ToString());
+                return "Error: " + error.GetBaseException().Message;
+            }
+        }
+    }
+
+    [Export("getState")]
+    public string GetState() => _session?.GetState() ?? "NotStarted";
+
+    [Export("setEglEnabled")]
+    public string SetEglEnabled(bool enabled) => _session?.SetEglEnabled(enabled) ?? "NotStarted";
+
+    [Export("releaseCurrentContext")]
+    public string ReleaseCurrentContext() => _session?.ReleaseCurrentContext() ?? "NotStarted";
+
+    [Export("stop")]
+    public string Stop() => _session?.Stop() ?? "NotStarted";
+
+    [Export("takeSearchKeyboardRequest")]
+    public string? TakeSearchKeyboardRequest() => _session?.TakeSearchKeyboardRequest();
+
+    [Export("submitSearchText")]
+    public void SubmitSearchText(string text) => _session?.SubmitSearchText(text);
+
+    [Export("sendTouch")]
+    public bool SendTouch(float x, float y, int width, int height, int action)
+        => _session?.SendTouch(x, y, width, height, action) ?? false;
+
+    // Bind once across the load-context boundary. No manager-specific types cross it.
+    private sealed class Session
+    {
+        internal readonly string? Directory;
+        internal readonly Func<Context, string?, string?, string?, bool, string> Configure;
+        internal readonly Func<string> GetState, Stop, ReleaseCurrentContext;
+        internal readonly Func<bool, string> SetEglEnabled;
+        internal readonly Func<string?> TakeSearchKeyboardRequest;
+        internal readonly Action<string> SubmitSearchText;
+        internal readonly Func<float, float, int, int, int, bool> SendTouch;
+
+        internal Session(Context context, string? directory)
+        {
+            Directory = directory;
+            var bootstrap = typeof(AndroidEglSmmBridge).Assembly;
+            if (directory != null)
+            {
+                // Run the EGL glue itself inside the external context so even its direct
+                // references to Seam and ManagerFactory bind to the downloaded copies.
+                var loader = new ManagerLoadContext(directory);
+                using var asset = context.Assets!.Open($"starray-modmanager/managed/{bootstrap.GetName().Name}.dll");
+                using var bytes = new MemoryStream();
+                asset.CopyTo(bytes);
+                bytes.Position = 0;
+                bootstrap = loader.LoadFromStream(bytes);
+            }
+
+            var type = bootstrap.GetType("StArray.ModManager.Android.Aar.EglSession", throwOnError: true)!;
+            var target = Activator.CreateInstance(type)!;
+            T Bind<T>(string name) where T : Delegate => type.GetMethod(name)!.CreateDelegate<T>(target);
+            Configure = Bind<Func<Context, string?, string?, string?, bool, string>>(nameof(Configure));
+            GetState = Bind<Func<string>>(nameof(GetState));
+            Stop = Bind<Func<string>>(nameof(Stop));
+            ReleaseCurrentContext = Bind<Func<string>>(nameof(ReleaseCurrentContext));
+            SetEglEnabled = Bind<Func<bool, string>>(nameof(SetEglEnabled));
+            TakeSearchKeyboardRequest = Bind<Func<string?>>(nameof(TakeSearchKeyboardRequest));
+            SubmitSearchText = Bind<Action<string>>(nameof(SubmitSearchText));
+            SendTouch = Bind<Func<float, float, int, int, int, bool>>(nameof(SendTouch));
+        }
+    }
+}
+
+internal sealed class EglSession
+{
+    private readonly object _gate = new();
     private IAndroidManager? _manager;
     private AndroidManagerPaths? _paths;
     private EglGraphicsHook? _egl;
@@ -31,10 +132,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
     private string? _searchResult;
     private string _idle = "NotStarted";
 
-    [Export("start")]
-    public string Start(Context context, string? modDirectory) => Configure(context, modDirectory, null, null, true);
-
-    [Export("configure")]
     public string Configure(Context context, string? modDirectory, string? stateDirectory, string? imGuiDirectory,
         bool enableEgl) => Execute(() =>
     {
@@ -68,7 +165,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
         SetOverlay(enableEgl);
     });
 
-    [Export("setEglEnabled")]
     public string SetEglEnabled(bool enabled) => Execute(() => SetOverlay(enabled));
 
     private void SetOverlay(bool enabled)
@@ -101,13 +197,10 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
         catch { Detach(); throw; }
     }
 
-    [Export("releaseCurrentContext")]
     public string ReleaseCurrentContext() => Execute(() => _egl?.ReleaseCurrentContext());
 
-    [Export("takeSearchKeyboardRequest")]
     public string? TakeSearchKeyboardRequest() => Interlocked.Exchange(ref _searchRequest, null);
 
-    [Export("submitSearchText")]
     public void SubmitSearchText(string text)
     {
         lock (_gate)
@@ -115,7 +208,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
     }
 
     /// <summary>Forward one Unity/Android pointer event. Actions are 0=down, 1=move, 2=up, 3=cancel.</summary>
-    [Export("sendTouch")]
     public unsafe bool SendTouch(float x, float y, int sourceWidth, int sourceHeight, int action)
     {
         if (!float.IsFinite(x) || !float.IsFinite(y) || sourceWidth <= 0 || sourceHeight <= 0 || action is < 0 or > 3)
@@ -146,7 +238,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
         _sink = null;
     }
 
-    [Export("stop")]
     public string Stop() => Execute(StopCore);
 
     private void StopCore()
@@ -161,7 +252,6 @@ public sealed class AndroidEglSmmBridge : Java.Lang.Object
         _idle = "Stopped";
     }
 
-    [Export("getState")]
     public string GetState()
     {
         lock (_gate)
